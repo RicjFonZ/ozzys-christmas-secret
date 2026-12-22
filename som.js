@@ -7,7 +7,7 @@ const soundtrack = (() => {
     (nav.platform === 'MacIntel' && nav.maxTouchPoints > 1);
   const AudioEngine = window.AudioContext || window.webkitAudioContext;
   let useTrack = (ios || !AudioEngine) && !!window.Audio;
-  let track, audible = false, starting = false, started = false, generation = 0;
+  let track, gasp, audible = false, starting = false, started = false, generation = 0;
   let away = false;
   try { enabled = localStorage.getItem('ozzy-audio') !== 'off'; } catch {}
   const chords = [
@@ -60,7 +60,7 @@ const soundtrack = (() => {
   }
   function mix() {
     if (track) {
-      try { track.volume = duck ? .01 : quiet ? .72 : 1; } catch {}
+      try { track.volume = quiet ? .72 : 1; } catch {}
       try { track.playbackRate = quiet ? .285 / .345 : 1; } catch {}
     }
     if (!context) return;
@@ -70,8 +70,9 @@ const soundtrack = (() => {
   }
   // A preference for music is not proof that the browser has started playback.
   function playing() {
-    return enabled && !document.hidden && !away &&
-      (useTrack ? audible && !track?.paused : context?.state === 'running');
+    if (!enabled || document.hidden || away) return false;
+    if (!useTrack) return context?.state === 'running';
+    return duck ? started : audible && !track?.paused;
   }
   function sync() {
     if (!useTrack && playing()) {
@@ -90,6 +91,7 @@ const soundtrack = (() => {
     generation++;
     starting = audible = false;
     track?.pause();
+    gasp?.pause();
   }
   function fallback() {
     if (!useTrack) return;
@@ -138,6 +140,8 @@ const soundtrack = (() => {
     if (!enabled || document.hidden || away || (!gesture && ios && !started)) return;
     started = true;
     session('playback');
+    // The score is deliberately paused for the punchline, even after a tab switch.
+    if (useTrack && duck) return sync();
     if (useTrack) {
       try { playTrack(gesture); } catch { fallback(); }
     }
@@ -163,24 +167,70 @@ const soundtrack = (() => {
     enabled = value;
     try { localStorage.setItem('ozzy-audio', enabled ? 'on' : 'off'); } catch {}
     mix();
-    if (enabled) play();
-    else {
+    if (enabled) {
+      play();
+      if (duck) effect('gasp');
+    } else {
       pauseTrack();
       session('auto');
       sync();
     }
   }
+  function gaspClip() {
+    if (!gasp) {
+      const clip = new window.Audio();
+      clip.preload = 'auto';
+      clip.src = 'espanto.mp3';
+      gasp = clip;
+    }
+    return gasp;
+  }
+  function scene(name) {
+    const previousDuck = duck;
+    duck = name === 'espanto';
+    quiet = ['carta','bilhete','spa','roupao'].includes(name);
+    mix();
+    if (!useTrack) return;
+    if (duck) {
+      // iOS may ignore volume changes. Stop the music without rewinding it.
+      pauseTrack();
+      sync();
+    } else if (previousDuck) {
+      gasp?.pause();
+      play();
+    }
+    if (enabled && name === 'segredo') {
+      try { gaspClip(); } catch {}
+    }
+  }
+  function synthGasp() {
+    if (context?.state !== 'running') return;
+    const t = context.currentTime + .015;
+    note(362,t,.315,.16,output,.012,99);
+    note(372,t,.335,.106,output,.015,95);
+  }
+  function playGasp() {
+    if (!useTrack) return synthGasp();
+    const request = generation;
+    try {
+      const clip = gaspClip();
+      if (clip.currentTime) clip.currentTime = 0;
+      // Stay inside the tap. A suspended AudioContext must not block this cue.
+      clip.play()?.catch(() => {
+        if (request === generation && duck && enabled && !away && !document.hidden) synthGasp();
+      });
+    } catch { synthGasp(); }
+  }
   function effect(kind, step = 0) {
-    if (!context || !enabled) return;
+    if (!enabled || document.hidden || away) return;
+    if (kind === 'gasp') return playGasp();
+    if (!context) return;
     const t = context.currentTime + .015;
     if (kind === 'rush') {
       [0,.083,.192,.25,.334,.423,.542,.606,.675,.76,.852,.938,1.08,1.14].forEach((dt, i) => {
         note(196 + (i % 3) * 23, t + dt, .096, .095, output, .003, 74);
         note(880, t + dt + .015, .048, .014, output, .002, 315);
       });
-    } else if (kind === 'gasp') {
-      note(362,t,.315,.16,output,.012,99);
-      note(372,t,.335,.106,output,.015,95);
     } else if (kind === 'tap') {
       note(493,t,.112,.072,output,.009,330);
     } else if (kind === 'no') {
@@ -204,8 +254,7 @@ const soundtrack = (() => {
   document.addEventListener('visibilitychange',visibility);
   window.addEventListener?.('pagehide',()=>{away=true;visibility();});
   window.addEventListener?.('pageshow',()=>{if (away) {away=false;visibility();}});
-  return {play, setEnabled, effect,
-    start(listener) { onPlayback = listener; sync(); play(false); },
-    scene(name) { duck = name === 'espanto'; quiet = ['carta','bilhete','spa','roupao'].includes(name); mix(); }
+  return {play, setEnabled, effect, scene,
+    start(listener) { onPlayback = listener; sync(); play(false); }
   };
 })();

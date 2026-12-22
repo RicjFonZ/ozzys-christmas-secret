@@ -201,7 +201,7 @@ function change(index) {
   } else {
     render(sceneHTML(scene));
     if (scene.pic === 'spa') voucher.mount(find('.delivery',page), svg('post'));
-    if (scene.pic === 'espanto' && forward) soundtrack.effect('gasp');
+    if (scene.pic === 'espanto') soundtrack.effect('gasp');
     else if (scene.pic === 'spa' && forward) {
       soundtrack.effect('gift');
       celebrate();
