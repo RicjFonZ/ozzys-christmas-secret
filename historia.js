@@ -23,16 +23,18 @@ const present = {
 };
 const story = [
   { pic:'cover', step:0 },
-  { pic:'janela', step:1, title:'É sobre o pai…',
+  { pic:'janela', art:'poltrona-1', step:1, title:'É sobre o pai…', sound:'sesta',
     words:'Ele pediu-me um favor. Logo a mim, que tenho a missão mais importante desta casa.',
-    next:'Que missão, Ozzy?', alt:'O Ozzy de guarda na poltrona cinzenta ao pé da janela.' },
-  { pic:'janela', step:1, title:'Tomar conta de ti, mamá!',
-    words:'O pai diz que eu ando sempre atrás de ti. Que exagero…',
-    next:'Vou só à cozinha', alt:'O Ozzy, muito sério, na sua poltrona.' },
-  { pic:'cozinha', step:2, title:'Pronto, já voltei.',
-    words:'Foste à cozinha, mamá. Tive de ir também.',
+    aside:'Estava só a descansar os olhos.',
+    next:'Que missão, Ozzy?', alt:'O Ozzy acorda na poltrona ao pé da janela.' },
+  { pic:'vigia', art:'poltrona-1', step:1, title:'Tomar conta de ti, mamá!',
+    words:'Tu dizes «Vou só à cozinha. Fica aqui, já volto!» E eu, muito obediente…',
+    aside:'«Está bem, mamá.»', next:'Fica, Ozzy', icon:'paw', alt:'O Ozzy está muito atento na poltrona. Segue o teu dedo com o olhar.' },
+  { pic:'cozinha', step:2, title:'Eu fiquei.',
+    words:'Tu é que te foste embora.',
+    aside:'E se precisasses de mim na cozinha?',
     next:'E as dentadinhas?', alt:'A mamá olha para trás a sorrir. O Ozzy vai mesmo atrás dos chinelos dela.' },
-  { pic:'manga', step:2, title:'São convites para brincar!',
+  { pic:'manga', step:2, title:'São convites para brincar!', sound:'bola',
     words:'Tu tens o telemóvel. Eu tenho os dentes. Cada um manda mensagens como pode.',
     next:'E quando estamos os três?', alt:'O Ozzy puxa de mansinho a manga da camisola azul da mamá, com uma bola aos pés.' },
   { pic:'familia', step:2, title:'Sabes do que gosto mais?',
@@ -47,8 +49,14 @@ const story = [
   { pic:'espanto', step:3, title:'Como assim, só os dois?!',
     words:'E quem é que vai atrás da mamá o dia inteiro?',
     aside:'«Desta vez vou eu», disse o pai.', next:'E tu aceitaste?', alt:'O Ozzy de olhos arregalados e boca aberta.' },
-  { pic:'acordo', step:4, title:'Por três nugetes.',
-    words:'E o meu lugar no sofá para sempre. Mas o pai escondeu os nugetes na sala. Ajudas-me a encontrá-los?',
+  { pic:'proposta', art:'pose-0', step:4, who:'Pai', offer:1, title:'E se te der um nugete?',
+    words:'O Ozzy nem levantou a cabeça.', aside:'«…»', next:'E dois?', alt:'O Ozzy de queixo nas patas, com ar de poucos amigos.' },
+  { pic:'proposta', art:'pose-1', step:4, who:'Pai', offer:2, title:'Dois nugetes?',
+    words:'Uma orelha levantou-se. A outra ainda estava a pensar.', aside:'«…»', next:'Três?', alt:'O Ozzy levanta as orelhas e olha para o pai.' },
+  { pic:'proposta', art:'pose-2', step:4, offer:3, title:'Onde é que assino?', sound:'caixa',
+    words:'Três nugetes e o meu lugar no sofá para sempre.', aside:'Mesmo no meio.', next:'Fechar o acordo', icon:'paw', alt:'O Ozzy lambe o focinho, de olhos bem abertos.' },
+  { pic:'acordo', step:4, title:'Negócio fechado!', sound:'pata',
+    words:'Dei a pata ao pai. Só que ele escondeu os meus três nugetes na sala. Ajudas-me, mamá?',
     next:'Vamos à procura', icon:'paw', alt:'O Ozzy dá a pata ao pai para fechar o negócio. Em cima da mesa, três nugetes.' },
   { pic:'jogo', step:5 },
   { pic:'carta', step:6, title:'Um acordo é um acordo.',
@@ -56,9 +64,11 @@ const story = [
     next:'Abrir a carta', icon:'post', alt:'O Ozzy traz na boca uma carta vermelha com uma patinha dourada no selo.' },
   { pic:'bilhete', step:6 },
   { pic:'spa', step:7, who:'Pai', title:present.title, words:present.message,
-    aside:present.sign, next:'E o Ozzy?', icon:'paw', alt:'A mamá e o pai de roupão, com uma chávena de chá junto à piscina do spa.' },
-  { pic:'roupao', step:7, title:'Só mais uma coisa…',
-    words:'Tens a certeza de que não fazem massagens a cães? É para um amigo.',
+    aside:present.sign, next:'Nós os três', icon:'heart', alt:'A mamá e o pai de roupão, com uma chávena de chá junto à piscina do spa.' },
+  { pic:'memoria', art:'familia', step:7, title:'O meu lugar preferido.',
+    words:'Mesmo no meio de vocês os dois.', aside:'Feliz Natal, mamá!', next:'E o Ozzy?', icon:'paw', alt:'Os três juntos, no sofá de casa.' },
+  { pic:'roupao', step:7, title:'Mamá…',
+    words:'Já agora, a que horas é que vocês voltam?',
     aside:'Com amor, o pai e o Ozzy', next:'Ver o presente', icon:'heart', alt:'O Ozzy num roupão enorme, com uma toalha na cabeça e uma rodela de pepino num olho.' }
 ];
 
@@ -76,6 +86,7 @@ const mail = '<div class="envelopeFx" aria-hidden="true"><div class="mail">' +
     '<div class="lid"></div><div class="notelet">Mamá</div><div class="pocket"></div>' +
     '<div class="wax">' + svg('paw') + '</div></div></div>';
 const gameIndex = story.findIndex(s => s.pic === 'jogo');
+const giftIndex = story.findIndex(s => s.pic === 'spa');
 const found = new Set();
 const images = new Map();
 let busy = false, current = 0, page = front, playingCut = false, cutTimer = 0, claimTimer = 0;
@@ -89,7 +100,8 @@ const art = src => {
   return images.get(src);
 };
 const warmUp = () => {
-  ['janela','corrida','sala','cozinha','manga','familia','segredo','espanto','acordo','carta','spa','roupao'].forEach(art);
+  ['corrida','sala','salto','cozinha','manga','familia','segredo','espanto','acordo','carta','spa','roupao',
+    ...[0,1,2,3].flatMap(i=>['poltrona-'+i,'pose-'+i])].forEach(art);
 };
 function showSound(active) {
   if (speaker.getAttribute('aria-pressed') === String(active)) return;
@@ -120,7 +132,7 @@ function updateControls() {
 }
 
 function details(pic) {
-  if (pic === 'janela') {
+  if (pic === 'janela' || pic === 'vigia') {
     let flakes = '';
     for (let i=0;i<34;i++) flakes += '<i style="left:'+(i*53%99)+'%;animation-delay:-'+(i*.97%7).toFixed(2)+'s;animation-duration:'+(3+i%5)+'.5s;opacity:'+(.35+i%7*.09).toFixed(2)+'"></i>';
     return '<div class="snow" aria-hidden="true">'+flakes+'</div>';
@@ -134,11 +146,11 @@ function sceneHTML(s) {
   const father = s.who === 'Pai';
   const soundMark = svg(father ? 'heart' : 'paw');
   const end = s.pic === 'roupao';
-  return '<section class="page scene" data-scene="' + s.pic + '" aria-labelledby="heading" style="--art:url(' + imageSource(s.pic) + ')">' +
+  return '<section class="page scene" data-scene="' + s.pic + '" aria-labelledby="heading" style="--art:url(' + imageSource(s.art || s.pic) + ')">' +
     backdrop + '<div class="frame"><div class="shot"' + (s.pic==='carta' ? ' data-go="next"' : '') + '>' +
-    '<img src="' + imageSource(s.pic) + '" alt="' + s.alt + '">' +
-    details(s.pic) + '</div></div>' +
+    palco.artwork(s,details(s.pic)) + '</div></div>' +
     '<div class="dialogue"><div class="role">' + decor + soundMark + (s.who || 'Ozzy') + decor + '</div>' +
+    (s.offer ? '<div class="offer" aria-hidden="true">'+svg('biscuit').repeat(s.offer)+'</div>' : '') +
     '<h2 id="heading" tabindex="-1">' + s.title + '</h2><p>' + s.words + '</p>' +
     (s.aside ? '<p class="reply">' + s.aside + '</p>' : '') +
     '<div class="actions">' + action(s.next, s.icon, end ? 'gift' : 'next') +
@@ -166,11 +178,19 @@ function render(html, focus = true) {
 }
 function chase() {
   playingCut = true;
-  render('<section class="page chase" aria-label="O Ozzy corre atrás da mamá até à cozinha.">' + backdrop +
-    '<div class="cut"><img src="art/sala.webp" alt=""><div class="dash"><div class="runner"></div></div></div>' +
-    '<div class="beat" aria-hidden="true"><i></i><i></i><i></i></div></section>',false);
-  soundtrack.effect('rush');
-  cutTimer = setTimeout(() => change(current + 1), 2220);
+  page.classList.add('waiting');
+  find('.actions',page).inert=true;
+  find('h2',page).textContent='Eu fico aqui.';
+  find('.dialogue p',page).textContent='Um segundo…';
+  find('.reply',page).textContent='Dois segundos…';
+  soundtrack.cue('corrida');
+  cutTimer=setTimeout(()=>{
+    render('<section class="page chase" aria-label="O Ozzy corre atrás da mamá até à cozinha.">' + backdrop +
+      '<div class="cut"><img src="art/sala.webp" alt="">' + palco.lights('sala') +
+      '<div class="dash"><div class="runner"></div></div></div>' +
+      '<div class="beat" aria-hidden="true"><i></i><i></i><i></i></div></section>',false);
+    cutTimer=setTimeout(()=>change(current+1),1510);
+  },1940);
 }
 function change(index) {
   if (index < 0 || index >= story.length) return;
@@ -187,8 +207,11 @@ function change(index) {
     found.clear();
     render(null);
   } else if (index === gameIndex) {
-    render(gameHTML());
-    updateRoom();
+    if (found.size===3) showPaw();
+    else {
+      render(gameHTML());
+      updateRoom();
+    }
   } else if (scene.pic === 'bilhete') {
     render(letter);
     if (forward && !motion.matches) {
@@ -197,17 +220,21 @@ function change(index) {
       const envelope = find('.envelopeFx',page);
       setTimeout(() => { envelope.parentElement?.classList.remove("opening"); envelope.remove(); },1800);
     }
-    soundtrack.effect('letter');
   } else {
     render(sceneHTML(scene));
-    if (scene.pic === 'spa') voucher.mount(find('.delivery',page), svg('post'));
+    if (scene.pic === 'spa') {
+      voucher.mount(find('.delivery',page), svg('post'));
+      voucher.photograph();
+    }
+    if (scene.pic === 'memoria') palco.portrait(page,voucher.photograph());
     if (scene.pic === 'espanto') soundtrack.effect('gasp');
-    else if (scene.pic === 'spa' && forward) {
-      soundtrack.effect('gift');
-      celebrate();
-    } else if (scene.pic === 'acordo' && forward) soundtrack.effect('yes');
-    else soundtrack.effect('tap');
+    else if (scene.sound) soundtrack.cue(scene.sound);
+    else if (scene.pic === 'spa' && forward) celebrate();
+    else if (!['segredo','spa','memoria','roupao'].includes(scene.pic)) soundtrack.effect('tap');
   }
+  const warm = {janela:['corrida'],vigia:['corrida','bola'],familia:['segredo'],espanto:['caixa','pata'],
+    jogo:['nugete','salto','pata'],carta:['carta'],bilhete:['spa'],spa:['memoria'],memoria:['fim']};
+  if (warm[scene.pic]) soundtrack.prepare(...warm[scene.pic]);
   busy = true;
   setTimeout(() => {busy = false;}, scene.pic === 'bilhete' && forward && !motion.matches ? 1340 : 285);
 }
@@ -216,14 +243,16 @@ function navigate(go) {
   if (go === 'prev') return change(playingCut ? current : current - 1);
   if (playingCut) return;
   if (go === 'reset') return change(0);
-  if (go === 'gift') return change(story.length-2);
+  if (go === 'gift') return change(giftIndex);
+  if (go === 'paw') return highFive();
   if (go === 'hint') return giveHint();
   if (go === 'searchAgain') {
     found.clear();
     return change(gameIndex);
   }
-  if (go !== 'next' || (current === gameIndex && found.size < 3)) return;
-  if (current === 2 && !motion.matches) return chase();
+  if (go !== 'next') return;
+  if (current === gameIndex) return highFive();
+  if (story[current].pic === 'vigia' && !motion.matches) return chase();
   change(current+1);
 }
 prev.onclick = () => navigate('prev');
@@ -239,7 +268,7 @@ book.addEventListener('click', event => {
     }
     return;
   }
-  if (current === 0 && event.target.closest('.keyart')) {
+  if (current === 0 && event.target.closest('.keyart') && !event.target.closest('.pet')) {
     const rect = find('.keyart').getBoundingClientRect();
     const x = (event.clientX - rect.x)/rect.width, y = (event.clientY - rect.y)/rect.height;
     const portrait = matchMedia('(max-aspect-ratio: 1/1)').matches;
@@ -256,7 +285,9 @@ document.addEventListener('keydown', e => {
   if (e.key === 'ArrowLeft') navigate('prev');
   if (e.key === 'ArrowRight' && current < story.length-1) navigate('next');
 });
-art('janela');
+palco.install(book,front,()=>page,spark,motion);
+art('poltrona-0');
+art('poltrona-1');
 if (document.readyState === 'complete') warmUp();
 else window.addEventListener('load',warmUp,{once:true});
 
@@ -284,8 +315,8 @@ function gameHTML() {
   return '<section class="page game" aria-labelledby="heading">' + backdrop +
     '<div class="game-header"><h2 id="heading" tabindex="-1">A caça aos nugetes</h2>' +
     '<div class="tally" role="img">' + ('<div class="slot">' + svg('biscuit') + '</div>').repeat(3) + '</div></div>' +
-    '<div class="hunt" role="group" aria-label="Explorar a sala"><img src="art/sala.webp" alt="A nossa sala de Natal, com o sofá, a televisão e a mesa de centro.">' + targets + '</div>' +
-    '<div class="game-note"><p id="response" role="status" aria-live="polite"></p><div id="options">' +
+    '<div class="hunt" role="group" aria-label="Explorar a sala"><img src="art/sala.webp" alt="A nossa sala de Natal, com o sofá, a televisão e a mesa de centro.">' + palco.lights('sala') + targets + '</div>' +
+    '<div class="game-note"><div class="react"><img class="mood" alt="" src="art/pose-0.webp"><p id="response" role="status" aria-live="polite"></p></div><div id="options">' +
     action('Dá-me uma pista','tip','hint','simple') + '</div></div></section>';
 }
 function feedback(message) {
@@ -330,13 +361,38 @@ function updateRoom() {
     'Já temos dois, mamá! Só falta um.',
     'Os três! És a minha humana preferida. Mas não digas nada ao pai.'
   ][size]);
+  const mood=find('.mood',page);
+  mood.src=imageSource('pose-'+size);
+  if (size && !motion.matches) mood.animate?.([{transform:'scale(.85)'},{transform:'scale(1.12)'},{transform:'scale(1)'}],{duration:420});
   if (size === 3) {
     page.dataset.gameDone = 'true';
-    find('.game-note').classList.add('done');
-    find('.hunt').inert = true;
-    find('#options').innerHTML = action('E a minha surpresa?', 'post') +
-      '<div>' + action('Jogar outra vez','','searchAgain','simple') + '</div>';
+    find('.hunt',page).inert = true;
+    find('#options',page).replaceChildren();
+    if (motion.matches) return showPaw();
+    find('.hunt',page).insertAdjacentHTML('beforeend','<div class="sprint" aria-hidden="true"><i></i></div>');
+    cutTimer = setTimeout(showPaw,1470);
   }
+}
+function showPaw() {
+  const s={pic:'pata',art:'pose-3',alt:'O Ozzy estica a pata até ti.'};
+  render('<section class="page scene palm" data-scene="pata" aria-labelledby="heading" style="--art:url(art/pose-3.webp)">'+
+    backdrop+'<div class="frame"><div class="shot">'+palco.artwork(s,'')+'</div></div>'+
+    '<div class="dialogue"><div class="role">'+decor+svg('paw')+'Ozzy'+decor+'</div>'+
+    '<h2 id="heading" tabindex="-1">Dá cá a pata, mamá!</h2><p>Os três nugetes! Agora toca na minha pata para selarmos o acordo.</p>'+
+    '<div class="actions">'+action('Jogar outra vez','','searchAgain','simple')+'</div></div></section>');
+}
+function highFive() {
+  if (found.size!==3 || page.dataset.scene!=='pata' || playingCut) return;
+  playingCut=true;
+  const paw=find('.high-five',page);
+  const pt=middle(paw);
+  page.classList.add('signed');
+  paw.disabled=true;
+  soundtrack.cue('pata');
+  spark(pt.x,pt.y,14,'heart');
+  find('h2',page).textContent='Combinado!';
+  find('.dialogue p',page).textContent='O pai deixou-te uma coisa…';
+  cutTimer=setTimeout(()=>change(gameIndex+1),motion.matches ? 50 : 1080);
 }
 function middle(element) {
   const rect = element.getBoundingClientRect();
@@ -350,7 +406,8 @@ function trySpot(el) {
   const at = middle(el);
   if (!spot.treasure) {
     feedback(spot.comment);
-    soundtrack.effect('no');
+    if (spot.id === 'ball') soundtrack.cue('bola');
+    else soundtrack.effect('no');
     if (spot.id === 'ball') bounce(at);
     else spark(at.x,at.y,4,'star');
     return;
@@ -358,7 +415,7 @@ function trySpot(el) {
   const pos = found.size;
   const target = middle(page.querySelectorAll('.slot')[pos]);
   found.add(spot.id);
-  soundtrack.effect('yes',pos);
+  soundtrack.cue(pos===2 ? 'salto' : 'nugete');
   spark(at.x,at.y,11,'star');
   if (motion.matches || !fx.animate) { updateRoom(); return; }
   const bone = document.createElement('span');
@@ -378,7 +435,6 @@ function trySpot(el) {
     if (current === gameIndex && !el.isConnected) return;
     if (current === gameIndex) {
       spark(target.x,target.y,6,'star');
-      if (pos === 2) soundtrack.effect('gift');
     }
   };
   clearTimeout(claimTimer);
@@ -450,7 +506,7 @@ function paint(now) {
   last = now;
   const time = now*.001;
   ctx.clearRect(0,0,width,height);
-  if (current===gameIndex || story[current].pic==='bilhete') return;
+  if (current===gameIndex || ['bilhete','roupao'].includes(story[current].pic)) return;
   ctx.fillStyle = '#ffda82'; ctx.shadowColor = '#ffaa34';
   for (const p of particles) {
     const x = p.x + 14*Math.cos(time*.59+p.phase);

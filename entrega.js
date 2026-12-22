@@ -107,5 +107,23 @@ const voucher = (() => {
   document.addEventListener('visibilitychange',()=>{ if (!document.hidden) refresh?.(); });
   window.addEventListener('pageshow',e=>{ if (e.persisted) refresh?.(); });
   window.addEventListener('focus',()=>refresh?.());
-  return {mount,testOnly};
+  // The picture can only be opened with the printed invitation. This request
+  // never invokes an email action and the token stays out of URLs and logs.
+  let photo;
+  async function photograph() {
+    if (photo) return photo;
+    if (testOnly || !/^[A-Za-z0-9_-]{32}$/.test(invitation)) return null;
+    photo=(async()=>{
+      const response=await fetch(service+'/prenda/fotografia',{
+        method:'POST',body:invitation,credentials:'omit',cache:'no-store',mode:'cors',
+        redirect:'error',referrerPolicy:'no-referrer',headers:{'Content-Type':'text/plain'}
+      });
+      if (!response.ok || response.headers.get('Content-Type')!=='image/webp') return null;
+      return URL.createObjectURL(await response.blob());
+    })().catch(()=>null);
+    const result=await photo;
+    if (!result) photo=null;
+    return result;
+  }
+  return {mount,testOnly,photograph};
 })();

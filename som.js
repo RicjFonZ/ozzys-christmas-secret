@@ -8,6 +8,9 @@ const soundtrack = (() => {
   const AudioEngine = window.AudioContext || window.webkitAudioContext;
   let useTrack = (ios || !AudioEngine) && !!window.Audio;
   let track, gasp, audible = false, starting = false, started = false, generation = 0;
+  const scores = {segredo:'segredo',bilhete:'carta',spa:'spa',memoria:'memoria',roupao:'fim'};
+  const sounds = new Map();
+  let score, accent;
   let away = false;
   try { enabled = localStorage.getItem('ozzy-audio') !== 'off'; } catch {}
   const chords = [
@@ -49,8 +52,12 @@ const soundtrack = (() => {
       const beat = tick % 6, bar = Math.floor(tick / 6) % chords.length;
       const chord = chords[bar], melody = tune[bar][beat];
       if (!beat) {
-        note(freq(chord[0]), when, 3.15, .108, bed, .15);
-        for (const n of chord.slice(1)) note(freq(n), when, 3.6, .033, bed, .36);
+        note(freq(chord[0]), when, 3.15, .105, bed, .014);
+        note(freq(chord[0])*2.002, when, 1.75, .036, bed, .008);
+        for (const [i,n] of chord.slice(1).entries()) {
+          note(freq(n), when+.023*i, 3.6, .034, bed, .027);
+          note(freq(n)*2.003, when+.023*i, 1.46, .009, bed, .008);
+        }
       }
       if ([0,2,4,5].includes(beat)) bell(chord[[0,0,2,0,3,1][beat]] + (beat ? 0 : 12), when, .045, 1.65, bed);
       if (melody) bell(melody, when, .068, 2.1, bed);
@@ -66,16 +73,17 @@ const soundtrack = (() => {
     if (!context) return;
     const now = context.currentTime;
     output.gain.setTargetAtTime(enabled ? .67 : 0, now, .045);
-    bed.gain.setTargetAtTime(duck ? .002 : (quiet ? .41 : .57), now, duck ? .053 : .27);
+    bed.gain.setTargetAtTime(duck || score ? 0 : (quiet ? .41 : .57), now, duck ? .032 : .14);
   }
   // A preference for music is not proof that the browser has started playback.
   function playing() {
     if (!enabled || document.hidden || away) return false;
+    if (score) return started;
     if (!useTrack) return context?.state === 'running';
     return duck ? started : audible && !track?.paused;
   }
   function sync() {
-    if (!useTrack && playing()) {
+    if (!useTrack && !score && playing()) {
       if (!timer) timer = setInterval(schedule, 115);
       schedule();
     } else {
@@ -92,6 +100,8 @@ const soundtrack = (() => {
     starting = audible = false;
     track?.pause();
     gasp?.pause();
+    score?.pause();
+    accent?.pause();
   }
   function fallback() {
     if (!useTrack) return;
@@ -117,7 +127,7 @@ const soundtrack = (() => {
         sync();
       };
       el.onerror = fallback;
-      el.src = 'natal.mp3';
+      el.src = 'natal.mp3?v=8';
       mix();
     }
     if (!track || (starting && !gesture) || (audible && !track.paused)) return;
@@ -140,6 +150,14 @@ const soundtrack = (() => {
     if (!enabled || document.hidden || away || (!gesture && ios && !started)) return;
     started = true;
     session('playback');
+    if (score) {
+      // The background clip and the next scene's effects use different engines.
+      if (context && context.state !== 'running' && context.state !== 'closed') {
+        try { context.resume().then(sync, sync); } catch {}
+      }
+      playScore();
+      return sync();
+    }
     // The score is deliberately paused for the punchline, even after a tab switch.
     if (useTrack && duck) return sync();
     if (useTrack) {
@@ -185,22 +203,70 @@ const soundtrack = (() => {
     }
     return gasp;
   }
+  function sound(name) {
+    if (!window.Audio || !name) return null;
+    if (!sounds.has(name)) {
+      const el = new window.Audio();
+      el.preload = 'auto';
+      el.src = 'sons/' + name + '.mp3';
+      el.loop = name === 'segredo';
+      sounds.set(name,el);
+    }
+    return sounds.get(name);
+  }
+  function playScore() {
+    const el = score;
+    if (!el.paused || el.ended) return;
+    const failed = error => {
+      if (el !== score || error?.name === 'AbortError' || document.hidden || away || !enabled) return;
+      score = null;
+      mix();
+      play(false);
+    };
+    try { el.play()?.catch(failed); } catch (error) { failed(error); }
+  }
+  // All timed Foley, including the pause before the chase, starts within a tap.
+  function cue(name) {
+    if (!enabled || document.hidden || away || !name) return;
+    try {
+      accent?.pause();
+      const clip = accent = sound(name);
+      if (!clip) return;
+      if (clip.currentTime || clip.ended) clip.currentTime = 0;
+      clip.play()?.catch(()=>{});
+    } catch {}
+  }
   function scene(name) {
     const previousDuck = duck;
+    const previousScore = score;
+    accent?.pause();
+    accent = null;
     duck = name === 'espanto';
     quiet = ['carta','bilhete','spa','roupao'].includes(name);
+    try { score = sound(scores[name]); } catch { score = null; }
+    if (previousScore !== score) {
+      previousScore?.pause();
+      if (score) {
+        if (useTrack) { generation++; starting = audible = false; track?.pause(); }
+        try { score.currentTime = 0; } catch {}
+        if (enabled && started && !document.hidden && !away) playScore();
+      }
+    }
     mix();
-    if (!useTrack) return;
+    if (useTrack && enabled && name === 'segredo') {
+      try { gaspClip(); } catch {}
+    }
+    if (score || !useTrack) {
+      sync();
+      return;
+    }
     if (duck) {
       // iOS may ignore volume changes. Stop the music without rewinding it.
       pauseTrack();
       sync();
-    } else if (previousDuck) {
+    } else if (previousDuck || previousScore) {
       gasp?.pause();
       play();
-    }
-    if (enabled && name === 'segredo') {
-      try { gaspClip(); } catch {}
     }
   }
   function synthGasp() {
@@ -254,7 +320,10 @@ const soundtrack = (() => {
   document.addEventListener('visibilitychange',visibility);
   window.addEventListener?.('pagehide',()=>{away=true;visibility();});
   window.addEventListener?.('pageshow',()=>{if (away) {away=false;visibility();}});
-  return {play, setEnabled, effect, scene,
+  return {play, setEnabled, effect, scene, cue,
+    prepare(...names) {
+      if (enabled) for (const name of names) { try { sound(name); } catch {} }
+    },
     start(listener) { onPlayback = listener; sync(); play(false); }
   };
 })();

@@ -1,0 +1,160 @@
+/* Registered layers for the square illustrations. */
+.frame .shot{container-type:size}
+.painting{--anchor:36%;position:absolute;width:100%;width:max(100cqw,100cqh);aspect-ratio:1;left:50%;top:var(--anchor);transform:translate(-50%,calc(0% - var(--anchor)));isolation:isolate}
+.frame .shot .painting img,.frame .shot .print img{animation:none;object-fit:cover;position:absolute;inset:0;width:100%;height:100%}
+[data-scene="acordo"] .painting{--anchor:69%}
+[data-scene="manga"] .painting,[data-scene="carta"] .painting,[data-scene="memoria"] .painting{--anchor:50%}
+[data-scene="cozinha"] .painting{--anchor:23%}
+[data-scene="roupao"] .painting,[data-scene="vigia"] .painting,[data-scene="janela"] .painting{--anchor:24%}
+[data-scene="pata"] .painting{--anchor:45%}
+.frame .shot .painting>.still{animation:focusIn 8s ease-out both}
+.frame .shot .painting:is(.loved,.tracking)>.still,[data-scene="carta"] .frame .shot .painting>.still,[data-scene="pata"] .frame .shot .painting>.still,[data-scene="roupao"] .frame .shot .painting>.still{animation:none}
+.keyart .painting-cover{display:block;width:100%;height:100%}
+.painting-cover img{pointer-events:none}
+.bulbs,.eyes-portrait,.eyes-wide,.chair,.awake,.eyes{position:absolute;inset:0;pointer-events:none;width:100%;height:100%}
+.bulbs i{position:absolute;width:2.1%;aspect-ratio:1;border-radius:100%;background:radial-gradient(#fffde0,#ffd15f77 35%,transparent 73%);box-shadow:0 0 16px 3px #ffae3455;animation:bauble var(--period) var(--phase) infinite ease-in-out;transform:translate(-50%,-50%);mix-blend-mode:screen}
+.bulbs i:first-child{width:7%;box-shadow:none;background:radial-gradient(#fffbd2c9,#ffba3575 38%,transparent 69%)}
+.bulbs-vertical,.eyes-portrait{display:none}
+@keyframes bauble{0%,100%{opacity:.08;scale:.63}42%{opacity:.92;scale:1.55}68%{opacity:.35;scale:1}}
+.pet,.squeaky,.high-five{position:absolute;z-index:2;border-radius:50%;cursor:pointer;touch-action:pan-y}
+.pet>*{pointer-events:none}
+.pet:active,.squeaky:active{transform:none}
+.pet:focus-visible,.squeaky:focus-visible{outline:2px dashed #ffdb82}
+.keyart .pet{width:37%;height:63%;left:50%;top:6%}
+.squeaky{width:20%;height:20%;bottom:2%;left:52%}
+@media(max-aspect-ratio:1/1){
+  .bulbs-capa,.eyes-wide{display:none}
+  .bulbs-vertical,.eyes-portrait{display:block}
+  .keyart .pet{width:57%;height:33%;left:27%;top:30%}
+}
+.trail{position:absolute;display:block;z-index:11;color:#ffe1a0;pointer-events:none;width:22px;height:22px;filter:drop-shadow(0 1px 5px #70230699);animation:printFade .77s ease-out both}
+.trail svg{width:100%;height:100%}
+@keyframes printFade{from{transform:translate(-50%,-50%) scale(.28);opacity:0}25%{transform:translate(-50%,-80%) rotate(var(--tilt));opacity:.86}to{transform:translate(-50%,-163%) rotate(var(--tilt)) scale(1.17);opacity:0}}
+.lid-eye{position:absolute;aspect-ratio:1.04;transform:translate(-50%,-50%) rotate(var(--tilt));border-radius:50%;background:radial-gradient(ellipse at 50% 32%,#ad7041 0%,#6c4129 47%,#301b1a 72%);box-shadow:inset 0 -3px 4px #1c0c0a99;pointer-events:none;animation:blink 5.85s 1.73s infinite both;opacity:0}
+.lid-eye:after{content:'';position:absolute;inset:27% 6% 33%;border-radius:50%;border-bottom:clamp(1.4px,.18vw,3px) solid #251512}
+@keyframes blink{
+  0%,36%,41%,100%{clip-path:inset(0 0 100%);opacity:0}
+  36.2%,40.95%{opacity:1}
+  37.75%,39.42%{clip-path:inset(0);opacity:1}
+}
+.loved .lid-eye{opacity:1;animation:none;clip-path:inset(0)}
+.chair{transform-origin:54% 76%;animation:breath 3.46s ease-in-out infinite}
+@keyframes breath{0%,100%{transform:scale(1)}43%{transform:scale(1.003,1.011)}}
+.chair .left-look,.chair .right-look,.chair .sleeping{opacity:0}
+[data-look="left"] .left-look,[data-look="right"] .right-look{opacity:1}
+.painting:is([data-look="left"],[data-look="right"]) .awake,.waiting .awake,.waiting .pet{display:none}
+[data-scene="janela"] .frame .shot .sleeping{animation:wakeUp 2.45s steps(1,end) both}
+@keyframes wakeUp{0%{opacity:1}78%,93%,100%{opacity:0}88%{opacity:1}}
+[data-scene="janela"] .painting.awoken .chair .sleeping{animation:none;opacity:0}
+.loved .chair .left-look,.loved .chair .right-look{opacity:0}
+.caress{position:absolute;top:188%;left:40%;width:max-content;transform:translateX(-50%) rotate(-4deg);font:700 clamp(1.13rem,5.25cqw,1.84rem)/1.2 var(--hand);text-shadow:0 1px 3px #1e0f05,0 1px 8px #100b04,0 1px 15px #100b04;color:var(--ivory);animation:appear .55s 2.4s both}
+.caress svg{width:.9em;color:#ffae91;vertical-align:-.09em}
+.loved .caress{visibility:hidden}
+.waiting .painting .left-look{animation:peekLeft 1.94s steps(1,end) both!important}
+.waiting .painting .right-look{animation:peekRight 1.94s steps(1,end) both!important}
+.waiting .dialogue .reply{animation:comeIn .21s .92s both}
+.waiting .dialogue .actions{opacity:0;animation:none}
+@keyframes peekLeft{0%,48%,100%{opacity:0}20%{opacity:1}}
+@keyframes peekRight{0%,76%,100%{opacity:0}48%,86%{opacity:1}}
+.chase .dash{animation-delay:.11s;animation-duration:1.25s}
+.chase .runner{animation-duration:.365s}
+[data-scene="espanto"].newPage{animation-duration:.14s}
+[data-scene="espanto"] .frame .shot .painting>.still{animation:none}
+[data-scene="espanto"] .frame .shot{animation:closeUp .63s cubic-bezier(.15,.83,.21,1.06) both;transform-origin:50% 40%}
+@keyframes closeUp{0%{transform:scale(.88)}39%{transform:scale(1.19)}100%{transform:scale(1)}}
+.eyes .look{opacity:0;transition:opacity .15s}
+.tracking .eyes .look{opacity:1}
+.iris{transform:translate(var(--gx,0px),var(--gy,0px));transition:transform 90ms ease-out}
+.offer{display:flex;align-items:center;height:clamp(27px,4.6vh,46px);gap:.68rem;margin:clamp(9px,1.82vh,21px) 0 .25em;filter:drop-shadow(0 2px 6px #fbb5374f)}
+.offer svg{width:auto;aspect-ratio:1.6;height:84%;animation:win .55s both;--bord:#ffecb4;--dots:#af6119}
+.offer svg:nth-child(2){animation-delay:.105s}
+.offer svg:nth-child(3){animation-delay:.205s}
+[data-scene="proposta"] .reply{margin:.09em 0;letter-spacing:.03em}
+.signature{position:absolute;right:6%;bottom:12%;width:23%;aspect-ratio:1;border-radius:50%;background:#ffefd6;color:#ae3025;border:2px solid #e6b96b;box-shadow:inset 0 0 0 4px #ffe6b7,inset 0 0 0 5px #b63a24,0 9px 16px #2c130957;display:flex;flex-direction:column;justify-content:center;align-items:center;animation:sign .45s .11s both;transform:rotate(-13deg);pointer-events:none}
+.signature svg{width:40%;height:40%}
+.signature b{font:700 5cqw/1 var(--hand)}
+@keyframes sign{0%{opacity:0;transform:scale(1.9) rotate(-23deg)}52%{opacity:1;transform:scale(.87) rotate(-11deg)}100%{opacity:1;transform:rotate(-13deg)}}
+.react{display:flex;gap:clamp(10px,1.25vw,25px);align-items:center;max-width:29em}
+.react .mood{border-radius:50%;width:clamp(84px,8.5vw,142px);height:auto;aspect-ratio:1;border:2px solid #ffd78d;box-shadow:0 3px 14px #0006;object-fit:cover;flex-shrink:0}
+.game .react p{text-align:left;max-width:17em}
+.sprint{position:absolute;inset:0;pointer-events:none;z-index:4;overflow:hidden}
+.sprint i{position:absolute;left:50%;bottom:7%;width:82%;aspect-ratio:1;background:url(art/salto.webp) 0 0/300% 200% no-repeat;transform-origin:50% 90%;animation:pose .372s steps(1,end) infinite,leap 1.4s cubic-bezier(.36,.06,.69,.36) both;filter:drop-shadow(0 10px 6px #1b09086e)}
+@keyframes leap{from{transform:translate(-54%,-38%) scale(.15);opacity:.2}20%{opacity:1}75%{transform:translate(-49%,4%) scale(.83)}to{transform:translate(-50%,29%) scale(1.94)}}
+.high-five{left:7%;top:44%;width:36%;aspect-ratio:1;touch-action:manipulation;transform:rotate(-10deg)}
+.high-five:before,.high-five:after{content:'';position:absolute;inset:3%;border:2px solid #ffe4a0;border-radius:100%;box-shadow:0 0 15px #ffb53cbb;animation:touchPaw 2s infinite}
+.high-five:after{animation-delay:-.9s}
+.high-five span{display:grid;place-items:center;position:absolute;inset:35%;border-radius:100%;font-size:7cqw;color:#ffdf91;filter:drop-shadow(0 2px 6px #542612);opacity:.89}
+@keyframes touchPaw{from{transform:scale(.85);opacity:0}31%{opacity:.88}to{transform:scale(1.24);opacity:0}}
+.signed .high-five{background:radial-gradient(#ffd06688,transparent 71%);animation:press .74s both}
+.signed .frame .shot{animation:tapIn .75s both;transform-origin:25% 63%}
+.signed .actions{visibility:hidden}
+@keyframes tapIn{0%,100%{transform:scale(1)}38%{transform:scale(1.18)}}
+@keyframes press{50%{box-shadow:0 0 33px #fff5b4;background:#ffdd7790}}
+@media(max-aspect-ratio:1/1){
+  .game .react{gap:15px;width:100%;max-width:26em}
+  .react .mood{width:clamp(67px,min(22vw,11vh),105px)}
+  .game{gap:min(1.3vh,12px);--board:min(100vw,55vh)}
+  .game .game-note{min-height:0;gap:6px}
+  .game .game-header{gap:5px}
+  .frame .shot .painting{max-width:115vw}
+  .palm .frame .shot{mask-image:linear-gradient(transparent,#000 11%,#000 85%,transparent)}
+  [data-scene="janela"] .frame .shot,[data-scene="vigia"] .frame .shot{max-height:min(104vw,62vh)}
+  [data-scene="espanto"] .frame .shot,[data-scene="proposta"] .frame .shot{max-height:min(102vw,62vh)}
+}
+@media(max-aspect-ratio:1/1) and (max-height:720px){
+  .game{--board:min(100vw,50vh);gap:4px;padding-top:61px}
+  .react .mood{width:62px}
+  .game .react{gap:10px}
+  .game .game-header{gap:1px}
+  .game .game-note{gap:0}
+  .game .game-note p{font-size:.98rem}
+  .offer{height:25px;margin-top:8px}
+}
+@media(min-aspect-ratio:1001/1000) and (max-height:520px){
+  .react .mood{width:64px}
+  .game .game-note{gap:.15em}
+  .game .react p{line-height:1.24}
+  .offer{height:25px}
+}
+
+/* A photograph, then a short scene after the credits. */
+[data-scene="memoria"] .frame,[data-scene="memoria"] .frame .shot{mask-image:none;overflow:visible}
+[data-scene="memoria"] .frame .shot{display:grid;place-items:center}
+.print{width:min(87cqw,76cqh);padding:3% 3% 2.7%;position:relative;background:linear-gradient(142deg,#fffdfa,#ffedcf);border-radius:3px;box-shadow:0 2px 2px #c79a5b,0 20px 50px #010b12aa;transform:rotate(3deg);text-align:center;animation:hangPrint 1.15s both}
+.print:before{content:'';position:absolute;top:-2.1%;left:33%;width:34%;height:7%;background:repeating-linear-gradient(45deg,#f1d9a8b8 0 4px,#ffedd3ab 5px 8px);transform:rotate(-7deg);box-shadow:0 1px 3px #50251018;z-index:2}
+.snapshot{position:relative;overflow:hidden;aspect-ratio:1;background:#221808}
+.print .snapshot img.real{object-position:center 45%;animation:dissolve 1.95s 1.35s ease-in-out both}
+.print span{display:block;color:#81212a;font:700 clamp(1rem,4.7cqw,2rem)/1.28 var(--hand);margin-top:3%}
+@keyframes hangPrint{from{transform:translateY(14%) rotate(9deg);opacity:0}to{transform:rotate(3deg);opacity:1}}
+@keyframes dissolve{0%{opacity:0;filter:sepia(1)}100%{opacity:1;filter:sepia(0)}}
+@media(max-aspect-ratio:1/1){
+  [data-scene="memoria"] .frame{padding-top:calc(var(--headspace) + 52px)}
+  [data-scene="memoria"] .frame .shot{max-height:120vw}
+  .print{width:min(83cqw,77cqh);padding:2.5%}
+  [data-scene="memoria"] .dialogue{margin-top:0}
+}
+[data-scene="roupao"].newPage{animation:none}
+[data-scene="roupao"]::after{content:'';position:absolute;inset:0;z-index:4;background:#000;animation:lightsUp 2.68s both;pointer-events:none}
+@keyframes lightsUp{0%,74%{opacity:1}to{opacity:0}}
+[data-scene="roupao"] .dialogue .role{animation-delay:2.44s}
+[data-scene="roupao"] .dialogue h2{animation-delay:3.64s}
+[data-scene="roupao"] .dialogue p{animation-delay:4.54s}
+[data-scene="roupao"] .dialogue .reply{animation-delay:5.54s}
+[data-scene="roupao"] .dialogue .actions{animation:rollIn .51s 5.86s both}
+@keyframes rollIn{from{visibility:hidden;transform:translateY(12px);opacity:0}to{visibility:visible;transform:none;opacity:1}}
+.cucumber{position:absolute;width:11.2%;height:11.5%;left:55.8%;top:20.8%;background:url(art/roupao.webp) 43.1% 24.7%/893% 870% no-repeat;clip-path:ellipse(45% 48% at center);transform:rotate(52deg);box-shadow:0 4px 12px #100a07;animation:slip 1.1s 3.64s both;pointer-events:none}
+@keyframes slip{0%{transform:rotate(52deg)}18%{transform:translate(1%,6%) rotate(31deg)}42%{transform:translate(33%,66%) rotate(80deg)}77%{transform:translate(120%,387%) rotate(228deg)}100%{transform:translate(195%,744%) rotate(327deg)}}
+.snores{position:absolute;left:64%;top:24%;width:20%;height:22%;pointer-events:none;animation:doze 9.25s both}
+.snores i{position:absolute;font:700 6cqw/1 var(--hand);letter-spacing:.03em;color:#ffefb5;text-shadow:0 1px 8px #2c130b;animation:zz 2.05s 2s infinite both}
+.snores i:nth-child(2){animation-delay:2.35s}
+.snores i:nth-child(3){animation-delay:2.68s}
+@keyframes doze{0%,34%,74%,94%{opacity:1}41%,67%,100%{opacity:0}}
+@keyframes zz{from{opacity:0;transform:translate(0,0) rotate(-23deg) scale(.5)}34%,70%{opacity:1}to{opacity:0;transform:translate(235%,-245%) rotate(14deg) scale(1.12)}}
+@media(prefers-reduced-motion:reduce){
+  [data-scene="roupao"]::after,.snores,.cucumber,.caress .heart,.trail{display:none}
+  .bulbs i{opacity:.35}
+  .lid-eye{opacity:0}
+  .high-five:before{opacity:1}
+  .high-five:after{display:none}
+  .print .real{opacity:1}
+}
