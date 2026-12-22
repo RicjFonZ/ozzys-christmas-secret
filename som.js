@@ -1,7 +1,14 @@
-/* A short original waltz, played locally. No media or external requests. */
+/* Original waltz. iOS plays a local recording of the same score. */
 const soundtrack = (() => {
   let context, output, bed, timer, tick = 0, when = 0, quiet = false, duck = false;
   let enabled = true, onPlayback = () => {};
+  const nav = window.navigator || {};
+  const ios = /iPhone|iPad|iPod|EdgiOS/i.test(nav.userAgent || '') ||
+    (nav.platform === 'MacIntel' && nav.maxTouchPoints > 1);
+  const AudioEngine = window.AudioContext || window.webkitAudioContext;
+  let useTrack = (ios || !AudioEngine) && !!window.Audio;
+  let track, audible = false, starting = false, started = false, generation = 0;
+  let away = false;
   try { enabled = localStorage.getItem('ozzy-audio') !== 'off'; } catch {}
   const chords = [
     [50,57,62,66],[47,54,59,62],[43,50,59,62],[45,52,57,61],
@@ -36,7 +43,7 @@ const soundtrack = (() => {
     note(hz * 3.015, t, duration * .28, vol * .065, target);
   }
   function schedule() {
-    if (!enabled || !context || context.state !== 'running' || document.hidden) return;
+    if (useTrack || !enabled || !context || context.state !== 'running' || document.hidden || away) return;
     if (when < context.currentTime) when = context.currentTime + .025;
     while (when < context.currentTime + .28) {
       const beat = tick % 6, bar = Math.floor(tick / 6) % chords.length;
@@ -52,6 +59,10 @@ const soundtrack = (() => {
     }
   }
   function mix() {
+    if (track) {
+      try { track.volume = duck ? .01 : quiet ? .72 : 1; } catch {}
+      try { track.playbackRate = quiet ? .285 / .345 : 1; } catch {}
+    }
     if (!context) return;
     const now = context.currentTime;
     output.gain.setTargetAtTime(enabled ? .67 : 0, now, .045);
@@ -59,10 +70,11 @@ const soundtrack = (() => {
   }
   // A preference for music is not proof that the browser has started playback.
   function playing() {
-    return enabled && !document.hidden && context?.state === 'running';
+    return enabled && !document.hidden && !away &&
+      (useTrack ? audible && !track?.paused : context?.state === 'running');
   }
   function sync() {
-    if (playing()) {
+    if (!useTrack && playing()) {
       if (!timer) timer = setInterval(schedule, 115);
       schedule();
     } else {
@@ -71,13 +83,68 @@ const soundtrack = (() => {
     }
     onPlayback(playing());
   }
+  function session(type) {
+    try { if (ios && nav.audioSession) nav.audioSession.type = type; } catch {}
+  }
+  function pauseTrack() {
+    generation++;
+    starting = audible = false;
+    track?.pause();
+  }
+  function fallback() {
+    if (!useTrack) return;
+    useTrack = false;
+    pauseTrack();
+    track = null;
+    sync();
+  }
+  function playTrack(gesture) {
+    if (!track) {
+      const el = track = new window.Audio();
+      el.loop = true;
+      el.preload = 'auto';
+      el.onplaying = () => {
+        if (el !== track || el.paused || !enabled || document.hidden || away) return;
+        starting = false;
+        audible = true;
+        sync();
+      };
+      el.onpause = () => {
+        if (el !== track || !el.paused) return;
+        starting = audible = false;
+        sync();
+      };
+      el.onerror = fallback;
+      el.src = 'natal.mp3';
+      mix();
+    }
+    if (!track || (starting && !gesture) || (audible && !track.paused)) return;
+    const request = ++generation;
+    starting = true;
+    // Keep play() on the click stack. Waiting for resume() or metadata can
+    // consume the only user activation provided by the iOS browser.
+    const result = track.play();
+    result?.then(() => {
+      if (request === generation) track?.onplaying();
+    }, error => {
+      if (request !== generation || !enabled || document.hidden || away) return;
+      starting = audible = false;
+      // When returning to the tab, iOS can require a new tap.
+      if (!gesture || error?.name === 'AbortError') sync();
+      else fallback();
+    });
+  }
   function play(gesture = true) {
-    if (!enabled || document.hidden) return;
+    if (!enabled || document.hidden || away || (!gesture && ios && !started)) return;
+    started = true;
+    session('playback');
+    if (useTrack) {
+      try { playTrack(gesture); } catch { fallback(); }
+    }
     try {
       if (!context || context.state === 'closed') {
-        const Audio = window.AudioContext || window.webkitAudioContext;
-        if (!Audio) return;
-        context = new Audio();
+        if (!AudioEngine) return;
+        context = new AudioEngine();
         when = 0;
         output = context.createGain();
         bed = context.createGain();
@@ -88,7 +155,7 @@ const soundtrack = (() => {
       }
       // Some mobile browsers leave resume() pending until a trusted gesture.
       // Always allow the next tap to resume synchronously in its event handler.
-      if (gesture && context.state !== 'running') context.resume().then(sync, sync);
+      if ((gesture || tick || track) && context.state !== 'running') context.resume().then(sync, sync);
       sync();
     } catch { sync(); }
   }
@@ -97,7 +164,11 @@ const soundtrack = (() => {
     try { localStorage.setItem('ozzy-audio', enabled ? 'on' : 'off'); } catch {}
     mix();
     if (enabled) play();
-    else sync();
+    else {
+      pauseTrack();
+      session('auto');
+      sync();
+    }
   }
   function effect(kind, step = 0) {
     if (!context || !enabled) return;
@@ -120,14 +191,19 @@ const soundtrack = (() => {
       line.forEach((pitch, i) => bell(pitch + step * 2, t + i * .103, .091, 1.45, output));
     }
   }
-  document.addEventListener('visibilitychange', () => {
-    if (document.hidden) {
+  function visibility() {
+    if (document.hidden || away) {
+      pauseTrack();
       sync();
       if (context?.state === 'running') {
-        context.suspend().then(() => { if (!document.hidden) play(); }, sync);
+        context.suspend().then(() => { if (!document.hidden && !away) play(false); }, sync);
       }
-    } else if (enabled) play();
-  });
+      session('auto');
+    } else if (enabled && started) play(false);
+  }
+  document.addEventListener('visibilitychange',visibility);
+  window.addEventListener?.('pagehide',()=>{away=true;visibility();});
+  window.addEventListener?.('pageshow',()=>{if (away) {away=false;visibility();}});
   return {play, setEnabled, effect,
     start(listener) { onPlayback = listener; sync(); play(false); },
     scene(name) { duck = name === 'espanto'; quiet = ['carta','bilhete','spa','roupao'].includes(name); mix(); }
