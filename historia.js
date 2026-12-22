@@ -470,4 +470,6 @@ if (window.ResizeObserver) new ResizeObserver(fit).observe(find('#stage'));
 else addEventListener('resize', fit);
 document.addEventListener('visibilitychange', resume);
 motion.addEventListener?.('change',resume);
+// Private test shortcut. The original printed link always opens the cover.
+if (voucher.testOnly) change(story.findIndex(scene=>scene.pic==='spa'));
 })();
