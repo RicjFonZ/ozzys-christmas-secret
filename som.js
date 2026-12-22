@@ -12,7 +12,8 @@ const soundtrack = (() => {
   const sounds = new Map();
   let score, accent;
   let away = false;
-  try { enabled = localStorage.getItem('ozzy-audio') !== 'off'; } catch {}
+  // Each opening of the invitation starts with music enabled. The mute button
+  // still silences this visit, including when returning from another tab.
   const chords = [
     [50,57,62,66],[47,54,59,62],[43,50,59,62],[45,52,57,61],
     [50,57,62,66],[47,54,59,62],[43,50,59,64],[45,52,61,64],
@@ -90,7 +91,7 @@ const soundtrack = (() => {
       clearInterval(timer);
       timer = null;
     }
-    onPlayback(playing());
+    onPlayback(!!playing(), enabled);
   }
   function session(type) {
     try { if (ios && nav.audioSession) nav.audioSession.type = type; } catch {}
@@ -130,9 +131,9 @@ const soundtrack = (() => {
       el.src = 'natal.mp3?v=8';
       mix();
     }
-    if (!track || (starting && !gesture) || (audible && !track.paused)) return;
+    if (!track || (starting && (!gesture || starting === 'gesture')) || (audible && !track.paused)) return;
     const request = ++generation;
-    starting = true;
+    starting = gesture ? 'gesture' : 'auto';
     // Keep play() on the click stack. Waiting for resume() or metadata can
     // consume the only user activation provided by the iOS browser.
     const result = track.play();
@@ -142,12 +143,12 @@ const soundtrack = (() => {
       if (request !== generation || !enabled || document.hidden || away) return;
       starting = audible = false;
       // When returning to the tab, iOS can require a new tap.
-      if (!gesture || error?.name === 'AbortError') sync();
+      if (!gesture || error?.name === 'AbortError' || error?.name === 'NotAllowedError') sync();
       else fallback();
     });
   }
   function play(gesture = true) {
-    if (!enabled || document.hidden || away || (!gesture && ios && !started)) return;
+    if (!enabled || document.hidden || away) return;
     started = true;
     session('playback');
     if (score) {
@@ -162,6 +163,7 @@ const soundtrack = (() => {
     if (useTrack && duck) return sync();
     if (useTrack) {
       try { playTrack(gesture); } catch { fallback(); }
+      if (useTrack && !gesture && !context) return;
     }
     try {
       if (!context || context.state === 'closed') {
@@ -177,13 +179,18 @@ const soundtrack = (() => {
       }
       // Some mobile browsers leave resume() pending until a trusted gesture.
       // Always allow the next tap to resume synchronously in its event handler.
-      if ((gesture || tick || track) && context.state !== 'running') context.resume().then(sync, sync);
+      if (context.state !== 'running') context.resume().then(sync, sync);
       sync();
     } catch { sync(); }
   }
+  function interact() {
+    // Retry an autoplay refusal on the touch itself, including when the first
+    // tap is on Ozzy. Avoid replaying an already audible track on the click.
+    if (!enabled || (playing() && (!AudioEngine || context?.state === 'running' || duck))) return;
+    play();
+  }
   function setEnabled(value) {
     enabled = value;
-    try { localStorage.setItem('ozzy-audio', enabled ? 'on' : 'off'); } catch {}
     mix();
     if (enabled) {
       play();
@@ -208,7 +215,7 @@ const soundtrack = (() => {
     if (!sounds.has(name)) {
       const el = new window.Audio();
       el.preload = 'auto';
-      el.src = 'sons/' + name + '.mp3';
+      el.src = 'sons/' + name + '.mp3' + (name === 'carta' || name === 'fim' ? '?v=9' : '');
       el.loop = name === 'segredo';
       sounds.set(name,el);
     }
@@ -287,24 +294,16 @@ const soundtrack = (() => {
       });
     } catch { synthGasp(); }
   }
-  function effect(kind, step = 0) {
+  function effect(kind) {
     if (!enabled || document.hidden || away) return;
     if (kind === 'gasp') return playGasp();
     if (!context) return;
     const t = context.currentTime + .015;
-    if (kind === 'rush') {
-      [0,.083,.192,.25,.334,.423,.542,.606,.675,.76,.852,.938,1.08,1.14].forEach((dt, i) => {
-        note(196 + (i % 3) * 23, t + dt, .096, .095, output, .003, 74);
-        note(880, t + dt + .015, .048, .014, output, .002, 315);
-      });
-    } else if (kind === 'tap') {
-      note(493,t,.112,.072,output,.009,330);
-    } else if (kind === 'no') {
+    if (kind === 'no') {
       note(285,t,.144,.082,output,.008,157);
       note(365,t+.1,.098,.053,output,.008,226);
-    } else {
-      const line = ({gift:[62,66,69,74,78,81,86],yes:[74,78,81],hint:[76,81],letter:[69,74,76,78],heart:[81,86]})[kind] || [74];
-      line.forEach((pitch, i) => bell(pitch + step * 2, t + i * .103, .091, 1.45, output));
+    } else if (kind === 'hint') {
+      [76,81].forEach((pitch, i) => bell(pitch, t + i * .103, .091, 1.45, output));
     }
   }
   function visibility() {
@@ -320,7 +319,7 @@ const soundtrack = (() => {
   document.addEventListener('visibilitychange',visibility);
   window.addEventListener?.('pagehide',()=>{away=true;visibility();});
   window.addEventListener?.('pageshow',()=>{if (away) {away=false;visibility();}});
-  return {play, setEnabled, effect, scene, cue,
+  return {play, interact, setEnabled, effect, scene, cue,
     prepare(...names) {
       if (enabled) for (const name of names) { try { sound(name); } catch {} }
     },

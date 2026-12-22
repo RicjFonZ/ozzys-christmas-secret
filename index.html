@@ -15,11 +15,11 @@
   <link rel="preload" href="fonts/Fraunces_700Bold.woff" as="font" type="font/woff" crossorigin>
   <link rel="preload" href="fonts/Fraunces_700Bold_Italic.woff" as="font" type="font/woff" crossorigin>
   <link rel="stylesheet" href="historia.css?v=3">
-  <link rel="stylesheet" href="palco.css?v=8">
-  <script defer src="som.js?v=8"></script>
+  <link rel="stylesheet" href="palco.css?v=9">
+  <script defer src="som.js?v=9"></script>
   <script defer src="entrega.js?v=8"></script>
-  <script defer src="palco.js?v=8"></script>
-  <script defer src="historia.js?v=8"></script>
+  <script defer src="palco.js?v=9"></script>
+  <script defer src="historia.js?v=9"></script>
 </head>
 <body>
   <svg class="defs" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
@@ -35,6 +35,7 @@
       <symbol id="heart" viewBox="0 0 32 32"><path d="M16 28S2 19.7 2 10.3C2 1.2 13.5 1 16 9c2.5-8 14-7.8 14 1.3C30 19.7 16 28 16 28Z"/></symbol>
       <symbol id="post" viewBox="0 0 32 32"><g fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><rect x="2.2" y="6" width="27.6" height="20.5" rx="3.5"/><path d="m3.3 8 11 9a3 3 0 0 0 3.4 0l11-9"/></g></symbol>
       <symbol id="sound" viewBox="0 0 28 28"><g fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10h4l6-5v18l-6-5H3zM17.3 9.4a7 7 0 0 1 0 9.2M21.1 6a12 12 0 0 1 0 16"/></g></symbol>
+      <symbol id="ready" viewBox="0 0 28 28"><path d="M3 10h4l6-5v18l-6-5H3z" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linejoin="round"/><path d="M18 8.5v11l8-5.5z"/></symbol>
       <symbol id="muted" viewBox="0 0 28 28"><g fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10h4l6-5v18l-6-5H3zM18 11l6 6m0-6-6 6"/></g></symbol>
       <symbol id="tip" viewBox="0 0 32 32"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 22c0-4-4.2-5.4-4.2-10.2a8.2 8.2 0 0 1 16.4 0c0 4.8-4.2 6.2-4.2 10.2ZM13 26h6m-5 3.5h4M16 22v-8l3-3m-3 3-3-3"/></g></symbol>
       <linearGradient id="grain" x2=".28" y2="1"><stop stop-color="#ffebae"/><stop offset=".5" stop-color="#ffc068"/><stop offset="1" stop-color="#db802d"/></linearGradient>
@@ -78,7 +79,7 @@
     <nav id="controls" aria-label="Controlos da história">
       <button type="button" class="glass back" id="prev" hidden aria-label="Voltar à cena anterior">Voltar</button>
       <div id="progress" hidden role="progressbar" aria-label="Progresso da história" aria-valuemin="0" aria-valuemax="7"></div>
-      <button type="button" class="glass speaker" id="audio" aria-label="Ligar o som" aria-pressed="false"><svg aria-hidden="true"><use href="#muted"/></svg></button>
+      <button type="button" class="glass speaker" id="audio" aria-label="Iniciar a música" aria-pressed="true"><svg aria-hidden="true"><use href="#ready"/></svg></button>
     </nav>
     <div id="fx" aria-hidden="true"></div>
   </main>

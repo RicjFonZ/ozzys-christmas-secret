@@ -24,7 +24,7 @@ const palco = (() => {
   function lids(x1,y1,x2,y2,w,angle) {
     return [[x1,y1],[x2,y2]].map(([x,y])=>'<i aria-hidden="true" class="lid-eye" style="left:'+x+'%;top:'+y+'%;width:'+w+'%;--tilt:'+angle+'deg"></i>').join('');
   }
-  // The irises move inside fixed eyelid outlines, so the rest of the face stays still.
+  // The eyes have their own brief glances, independent of the pointer.
   let serial=0;
   function eyes(){
     const id='pupil'+(++serial);
@@ -100,52 +100,32 @@ const palco = (() => {
       document.getElementById('stage').append(mark);
       setTimeout(()=>mark.remove(),830);
     }
-    function caress(button,x,y,sound) {
+    function caress(button,x,y,hearts) {
       const area=button.parentElement;
-      if(sound)soundtrack.cue('mimo');
       if(area.querySelector('.sleeping')) area.classList.add('awoken');
       area.classList.add('loved');
       clearTimeout(area.calm);
       area.calm=setTimeout(()=>area.classList.remove('loved'),920);
-      if(!motion.matches)spark(x,y,sound?7:2,'heart');
+      if(!motion.matches)spark(x,y,hearts,'heart');
     }
-    function follow(event) {
-      const root=getPage();
-      if (motion.matches || root.classList.contains('waiting'))return;
-      if(event.target.closest('.pet') && event.buttons && performance.now()-lastStroke>119){
+    function stroke(event) {
+      if(!event.buttons || motion.matches || getPage().classList.contains('waiting'))return;
+      const pet=event.target.closest('.pet');
+      if(pet && performance.now()-lastStroke>119){
         lastStroke=performance.now();
-        caress(event.target.closest('.pet'),event.clientX,event.clientY,false);
+        caress(pet,event.clientX,event.clientY,2);
       }
-      const pic=root.dataset.scene;
-      if(!['janela','vigia','espanto'].includes(pic))return;
-      const el=root.querySelector('.painting');
-      const b=el.getBoundingClientRect();
-      if(!b.width)return;
-      const x=(event.clientX-b.left)/b.width,y=(event.clientY-b.top)/b.height;
-      if(pic==='espanto'){
-        const clamp=v=>Math.max(-1,Math.min(1,v));
-        el.style.setProperty('--gx',(clamp((x-.48)*2.65)*7).toFixed(1)+'px');
-        el.style.setProperty('--gy',(clamp((y-.4)*2.7)*6).toFixed(1)+'px');
-        el.classList.add('tracking');
-      }else{
-        el.dataset.look=x<.35?'left':x>.7?'right':'front';
-      }
-      clearTimeout(el.relax);
-      el.relax=setTimeout(()=>{el.dataset.look='front';el.classList.remove('tracking');},850);
     }
-    book.addEventListener('pointerdown',e=>{trace(e);follow(e);},{passive:true});
-    book.addEventListener('pointermove',follow,{passive:true});
+    book.addEventListener('pointerdown',e=>{trace(e);stroke(e);},{passive:true});
+    book.addEventListener('pointermove',stroke,{passive:true});
     book.addEventListener('click',e=>{
       const button=e.target.closest('.pet,.squeaky');
       if(!button || getPage().classList.contains('waiting')) return;
       const rect=button.getBoundingClientRect();
       const x=e.detail?e.clientX:rect.left+rect.width/2,y=e.detail?e.clientY:rect.top+rect.height/2;
-      if(button.classList.contains('squeaky')){
-        soundtrack.cue('bola');
-        spark(x,y,6,'star');
-      }else caress(button,x,y,true);
+      if(button.classList.contains('squeaky'))spark(x,y,6,'star');
+      else caress(button,x,y,7);
     });
   }
   return {artwork,lights,install,portrait};
 })();
-

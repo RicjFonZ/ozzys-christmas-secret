@@ -8,7 +8,7 @@
 [data-scene="roupao"] .painting,[data-scene="vigia"] .painting,[data-scene="janela"] .painting{--anchor:24%}
 [data-scene="pata"] .painting{--anchor:45%}
 .frame .shot .painting>.still{animation:focusIn 8s ease-out both}
-.frame .shot .painting:is(.loved,.tracking)>.still,[data-scene="carta"] .frame .shot .painting>.still,[data-scene="pata"] .frame .shot .painting>.still,[data-scene="roupao"] .frame .shot .painting>.still{animation:none}
+.frame .shot .painting.loved>.still,[data-scene="carta"] .frame .shot .painting>.still,[data-scene="pata"] .frame .shot .painting>.still,[data-scene="roupao"] .frame .shot .painting>.still{animation:none}
 .keyart .painting-cover{display:block;width:100%;height:100%}
 .painting-cover img{pointer-events:none}
 .bulbs,.eyes-portrait,.eyes-wide,.chair,.awake,.eyes{position:absolute;inset:0;pointer-events:none;width:100%;height:100%}
@@ -41,12 +41,34 @@
 .chair{transform-origin:54% 76%;animation:breath 3.46s ease-in-out infinite}
 @keyframes breath{0%,100%{transform:scale(1)}43%{transform:scale(1.003,1.011)}}
 .chair .left-look,.chair .right-look,.chair .sleeping{opacity:0}
-[data-look="left"] .left-look,[data-look="right"] .right-look{opacity:1}
-.painting:is([data-look="left"],[data-look="right"]) .awake,.waiting .awake,.waiting .pet{display:none}
+/* Keep the room still while he checks the window and then the door.
+   The front-facing lids only blink when the matching pose is on screen. */
+.chair{--watch:10.8s;--wake:0s}
+[data-scene="janela"] .chair{--wake:2.44s}
+.chair :is(.left-look,.right-look,.sleeping){
+  mask-image:radial-gradient(ellipse 29% 27% at 52% 28%,#000 85%,transparent 100%)
+}
+.frame .shot .painting .chair .left-look{animation:windowGlance var(--watch) var(--wake) ease-in-out infinite}
+.frame .shot .painting .chair .right-look{animation:doorGlance var(--watch) var(--wake) ease-in-out infinite}
+.chair .awake{animation:faceFront var(--watch) var(--wake) steps(1,end) infinite}
+@keyframes windowGlance{
+  0%,6%,17.5%,54%,61.3%,100%{opacity:0}
+  6.8%,16.7%,54.8%,60.5%{opacity:1}
+}
+@keyframes doorGlance{
+  0%,22%,35.7%,76%,87.7%,100%{opacity:0}
+  22.8%,34.9%,76.8%,86.9%{opacity:1}
+}
+@keyframes faceFront{
+  0%,17.5%,35.7%,61.3%,87.7%,100%{opacity:1}
+  6%,22%,54%,76%{opacity:0}
+}
+.waiting .awake,.waiting .pet{display:none}
 [data-scene="janela"] .frame .shot .sleeping{animation:wakeUp 2.45s steps(1,end) both}
 @keyframes wakeUp{0%{opacity:1}78%,93%,100%{opacity:0}88%{opacity:1}}
 [data-scene="janela"] .painting.awoken .chair .sleeping{animation:none;opacity:0}
-.loved .chair .left-look,.loved .chair .right-look{opacity:0}
+.loved .chair .left-look,.loved .chair .right-look{opacity:0!important}
+.loved .chair .awake{opacity:1!important}
 .caress{position:absolute;top:188%;left:40%;width:max-content;transform:translateX(-50%) rotate(-4deg);font:700 clamp(1.13rem,5.25cqw,1.84rem)/1.2 var(--hand);text-shadow:0 1px 3px #1e0f05,0 1px 8px #100b04,0 1px 15px #100b04;color:var(--ivory);animation:appear .55s 2.4s both}
 .caress svg{width:.9em;color:#ffae91;vertical-align:-.09em}
 .loved .caress{visibility:hidden}
@@ -62,9 +84,20 @@
 [data-scene="espanto"] .frame .shot .painting>.still{animation:none}
 [data-scene="espanto"] .frame .shot{animation:closeUp .63s cubic-bezier(.15,.83,.21,1.06) both;transform-origin:50% 40%}
 @keyframes closeUp{0%{transform:scale(.88)}39%{transform:scale(1.19)}100%{transform:scale(1)}}
-.eyes .look{opacity:0;transition:opacity .15s}
-.tracking .eyes .look{opacity:1}
-.iris{transform:translate(var(--gx,0px),var(--gy,0px));transition:transform 90ms ease-out}
+.eyes .look{opacity:0;animation:openEyes .22s .58s both}
+@keyframes openEyes{to{opacity:1}}
+.iris{animation:glance 9.7s .58s cubic-bezier(.27,.03,.24,1) infinite}
+@keyframes glance{
+  0%,5%,33%,48%,87%,100%{transform:translate(0,0)}
+  6.7%,13%{transform:translate(-5px,-2px)}
+  14.2%,16%{transform:translate(-4px,-3px)}
+  18%,28%{transform:translate(6px,1px)}
+  29.5%,31%{transform:translate(5px,2px)}
+  50%,58%{transform:translate(2px,4px)}
+  60%,67%{transform:translate(-4px,2px)}
+  69%,75%{transform:translate(-1px,-1px)}
+  77%,85%{transform:translate(4px,-2px)}
+}
 .offer{display:flex;align-items:center;height:clamp(27px,4.6vh,46px);gap:.68rem;margin:clamp(9px,1.82vh,21px) 0 .25em;filter:drop-shadow(0 2px 6px #fbb5374f)}
 .offer svg{width:auto;aspect-ratio:1.6;height:84%;animation:win .55s both;--bord:#ffecb4;--dots:#af6119}
 .offer svg:nth-child(2){animation-delay:.105s}
@@ -139,8 +172,14 @@
 [data-scene="roupao"] .dialogue .role{animation-delay:2.44s}
 [data-scene="roupao"] .dialogue h2{animation-delay:3.64s}
 [data-scene="roupao"] .dialogue p{animation-delay:4.54s}
-[data-scene="roupao"] .dialogue .reply{animation-delay:5.54s}
-[data-scene="roupao"] .dialogue .actions{animation:rollIn .51s 5.86s both}
+[data-scene="roupao"] .friend{display:block;max-width:21em;margin:.32em auto 0;animation:comeIn .52s 5.72s both}
+[data-scene="roupao"] .dialogue .reply{animation-delay:7.13s}
+[data-scene="roupao"] .dialogue .actions{animation:rollIn .51s 7.55s both}
+@media(max-aspect-ratio:1/1) and (max-height:740px){
+  [data-scene="roupao"] .actions{margin:14px 0 0;gap:3px}
+  [data-scene="roupao"] .dialogue{padding-bottom:max(17px,env(safe-area-inset-bottom))}
+  [data-scene="roupao"] .painting{--anchor:0%}
+}
 @keyframes rollIn{from{visibility:hidden;transform:translateY(12px);opacity:0}to{visibility:visible;transform:none;opacity:1}}
 .cucumber{position:absolute;width:11.2%;height:11.5%;left:55.8%;top:20.8%;background:url(art/roupao.webp) 43.1% 24.7%/893% 870% no-repeat;clip-path:ellipse(45% 48% at center);transform:rotate(52deg);box-shadow:0 4px 12px #100a07;animation:slip 1.1s 3.64s both;pointer-events:none}
 @keyframes slip{0%{transform:rotate(52deg)}18%{transform:translate(1%,6%) rotate(31deg)}42%{transform:translate(33%,66%) rotate(80deg)}77%{transform:translate(120%,387%) rotate(228deg)}100%{transform:translate(195%,744%) rotate(327deg)}}
@@ -148,7 +187,7 @@
 .snores i{position:absolute;font:700 6cqw/1 var(--hand);letter-spacing:.03em;color:#ffefb5;text-shadow:0 1px 8px #2c130b;animation:zz 2.05s 2s infinite both}
 .snores i:nth-child(2){animation-delay:2.35s}
 .snores i:nth-child(3){animation-delay:2.68s}
-@keyframes doze{0%,34%,74%,94%{opacity:1}41%,67%,100%{opacity:0}}
+@keyframes doze{0%,34%{opacity:1}41%,100%{opacity:0}}
 @keyframes zz{from{opacity:0;transform:translate(0,0) rotate(-23deg) scale(.5)}34%,70%{opacity:1}to{opacity:0;transform:translate(235%,-245%) rotate(14deg) scale(1.12)}}
 @media(prefers-reduced-motion:reduce){
   [data-scene="roupao"]::after,.snores,.cucumber,.caress .heart,.trail{display:none}

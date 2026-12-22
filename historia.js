@@ -29,12 +29,12 @@ const story = [
     next:'Que missão, Ozzy?', alt:'O Ozzy acorda na poltrona ao pé da janela.' },
   { pic:'vigia', art:'poltrona-1', step:1, title:'Tomar conta de ti, mamá!',
     words:'Tu dizes «Vou só à cozinha. Fica aqui, já volto!» E eu, muito obediente…',
-    aside:'«Está bem, mamá.»', next:'Fica, Ozzy', icon:'paw', alt:'O Ozzy está muito atento na poltrona. Segue o teu dedo com o olhar.' },
-  { pic:'cozinha', step:2, title:'Eu fiquei.',
-    words:'Tu é que te foste embora.',
-    aside:'E se precisasses de mim na cozinha?',
+    aside:'«Está bem, mamá.»', next:'Fica, Ozzy', icon:'paw', alt:'O Ozzy olha para a janela e depois para a cozinha, de orelhas no ar.' },
+  { pic:'cozinha', step:2, title:'Novo recorde, mamá!',
+    words:'Hoje aguentei dois segundos.',
+    aside:'Ontem arranquei logo no «fi» de «fica».',
     next:'E as dentadinhas?', alt:'A mamá olha para trás a sorrir. O Ozzy vai mesmo atrás dos chinelos dela.' },
-  { pic:'manga', step:2, title:'São convites para brincar!', sound:'bola',
+  { pic:'manga', step:2, title:'São convites para brincar!',
     words:'Tu tens o telemóvel. Eu tenho os dentes. Cada um manda mensagens como pode.',
     next:'E quando estamos os três?', alt:'O Ozzy puxa de mansinho a manga da camisola azul da mamá, com uma bola aos pés.' },
   { pic:'familia', step:2, title:'Sabes do que gosto mais?',
@@ -53,7 +53,7 @@ const story = [
     words:'O Ozzy nem levantou a cabeça.', aside:'«…»', next:'E dois?', alt:'O Ozzy de queixo nas patas, com ar de poucos amigos.' },
   { pic:'proposta', art:'pose-1', step:4, who:'Pai', offer:2, title:'Dois nugetes?',
     words:'Uma orelha levantou-se. A outra ainda estava a pensar.', aside:'«…»', next:'Três?', alt:'O Ozzy levanta as orelhas e olha para o pai.' },
-  { pic:'proposta', art:'pose-2', step:4, offer:3, title:'Onde é que assino?', sound:'caixa',
+  { pic:'proposta', art:'pose-2', step:4, offer:3, title:'Onde é que assino?',
     words:'Três nugetes e o meu lugar no sofá para sempre.', aside:'Mesmo no meio.', next:'Fechar o acordo', icon:'paw', alt:'O Ozzy lambe o focinho, de olhos bem abertos.' },
   { pic:'acordo', step:4, title:'Negócio fechado!', sound:'pata',
     words:'Dei a pata ao pai. Só que ele escondeu os meus três nugetes na sala. Ajudas-me, mamá?',
@@ -68,8 +68,8 @@ const story = [
   { pic:'memoria', art:'familia', step:7, title:'O meu lugar preferido.',
     words:'Mesmo no meio de vocês os dois.', aside:'Feliz Natal, mamá!', next:'E o Ozzy?', icon:'paw', alt:'Os três juntos, no sofá de casa.' },
   { pic:'roupao', step:7, title:'Mamá…',
-    words:'Já agora, a que horas é que vocês voltam?',
-    aside:'Com amor, o pai e o Ozzy', next:'Ver o presente', icon:'heart', alt:'O Ozzy num roupão enorme, com uma toalha na cabeça e uma rodela de pepino num olho.' }
+    words:'A que horas é que vocês voltam?<span class="friend">Tenho aqui um amigo à espera de uma massagem.</span>',
+    aside:'Já está de roupão e tudo.', next:'Ver o presente', icon:'heart', alt:'O Ozzy num roupão enorme, com uma toalha na cabeça e uma rodela de pepino num olho.' }
 ];
 
 const letter = '<section class="page letter" aria-labelledby="heading">' + backdrop +
@@ -103,25 +103,28 @@ const warmUp = () => {
   ['corrida','sala','salto','cozinha','manga','familia','segredo','espanto','acordo','carta','spa','roupao',
     ...[0,1,2,3].flatMap(i=>['poltrona-'+i,'pose-'+i])].forEach(art);
 };
-function showSound(active) {
-  if (speaker.getAttribute('aria-pressed') === String(active)) return;
-  speaker.innerHTML = svg(active ? 'sound' : 'muted');
-  speaker.setAttribute('aria-pressed',String(active));
-  speaker.setAttribute('aria-label',active ? 'Desligar o som' : 'Ligar o som');
+function showSound(active, enabled) {
+  const label = active ? 'Desligar o som' : enabled ? 'Iniciar a música' : 'Ligar o som';
+  playingSound = active;
+  if (speaker.getAttribute('aria-label') === label) return;
+  speaker.innerHTML = svg(active ? 'sound' : enabled ? 'ready' : 'muted');
+  speaker.setAttribute('aria-pressed',String(enabled));
+  speaker.setAttribute('aria-label',label);
 }
 // Remember the action the user saw, even if the tap itself unlocks Web Audio.
-let turnOn;
-const soundIsOff = () => speaker.getAttribute('aria-pressed') !== 'true';
-speaker.onpointerdown = () => { turnOn = soundIsOff(); };
+let playingSound = false, turnOn;
+speaker.onpointerdown = () => { turnOn = !playingSound; };
 speaker.onpointercancel = () => { turnOn = undefined; };
 speaker.onclick = event => {
-  soundtrack.setEnabled(event.detail && turnOn !== undefined ? turnOn : soundIsOff());
+  soundtrack.setEnabled(event.detail && turnOn !== undefined ? turnOn : !playingSound);
   turnOn = undefined;
 };
 soundtrack.start(showSound);
-document.addEventListener('click', event => {
-  if (!speaker.contains(event.target) && soundIsOff()) soundtrack.play();
-}, true);
+function unlockMusic(event) {
+  if (!speaker.contains(event.target)) soundtrack.interact();
+}
+document.addEventListener('touchend', unlockMusic, {capture:true, passive:true});
+document.addEventListener('click', unlockMusic, true);
 progress.innerHTML = '<i></i>'.repeat(7);
 function updateControls() {
   const step = story[current].step;
@@ -230,9 +233,8 @@ function change(index) {
     if (scene.pic === 'espanto') soundtrack.effect('gasp');
     else if (scene.sound) soundtrack.cue(scene.sound);
     else if (scene.pic === 'spa' && forward) celebrate();
-    else if (!['segredo','spa','memoria','roupao'].includes(scene.pic)) soundtrack.effect('tap');
   }
-  const warm = {janela:['corrida'],vigia:['corrida','bola'],familia:['segredo'],espanto:['caixa','pata'],
+  const warm = {janela:['corrida'],vigia:['corrida'],familia:['segredo'],espanto:['pata'],
     jogo:['nugete','salto','pata'],carta:['carta'],bilhete:['spa'],spa:['memoria'],memoria:['fim']};
   if (warm[scene.pic]) soundtrack.prepare(...warm[scene.pic]);
   busy = true;
@@ -274,7 +276,6 @@ book.addEventListener('click', event => {
     const portrait = matchMedia('(max-aspect-ratio: 1/1)').matches;
     if (portrait ? (y > .69 && y < .82) : (x > .43 && y > .79)) return navigate('next');
     if (portrait ? (y > .3 && y < .69) : (x > .43 && y > .03 && y < .79)) {
-      soundtrack.effect('heart');
       spark(event.clientX,event.clientY,6,'heart');
     }
   }
