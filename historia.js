@@ -94,7 +94,7 @@ const gameIndex = story.findIndex(s => s.pic === 'jogo');
 const giftIndex = story.findIndex(s => s.pic === 'spa');
 const found = new Set();
 const images = new Map();
-let busy = false, current = 0, page = front, playingCut = false, cutTimer = 0, claimTimer = 0, unlockTimer = 0;
+let busy = false, current = 0, page = front, playingCut = false, cutTimer = 0, unlockTimer = 0;
 const art = src => {
   if (!images.has(src)) {
     const img = new Image();
@@ -104,9 +104,16 @@ const art = src => {
   }
   return images.get(src);
 };
+// Keep a short lookahead so the opening doesn't compete with the whole book on mobile.
+const artworkSets = {
+  cover:[], janela:['poltrona-0','poltrona-1','poltrona-2','poltrona-3'],
+  contar:['corrida','sala'], jogo:['sala','pose-0','pose-1','pose-2','pose-3','familia'],
+  bilhete:['familia']
+};
 const warmUp = () => {
-  ['corrida','sala','cozinha','manga','familia','segredo','espanto','acordo','carta','spa','roupao',
-    ...[0,1,2,3].flatMap(i=>['poltrona-'+i,'pose-'+i])].forEach(art);
+  for (const scene of story.slice(current,current+3)) {
+    (artworkSets[scene.pic] || [scene.art || scene.pic]).forEach(art);
+  }
 };
 function showSound(active, enabled) {
   const label = active ? 'Desligar o som' : enabled ? 'Iniciar a música' : 'Ligar o som';
@@ -161,7 +168,7 @@ function sceneHTML(s) {
     '<div class="dialogue"><div class="role">' + decor + soundMark + (s.who || 'Ozzy') + decor + '</div>' +
     (s.offer ? '<div class="offer" aria-hidden="true">'+svg('biscuit').repeat(s.offer)+'</div>' : '') +
     '<h2 id="heading" tabindex="-1">' + s.title + '</h2><p>' + s.words + '</p>' +
-    (s.aside ? '<p class="reply">' + s.aside + '</p>' : '') +
+    (s.aside ? '<p class="reply"' + (end?' role="status"':'') + '>' + s.aside + '</p>' : '') +
     '<div class="actions">' + (palm ? action('Jogar outra vez','','searchAgain','simple') : action(s.next, s.icon, end ? 'gift' : 'next')) +
     (s.pic==='spa' ? '<div class="delivery" aria-live="polite"></div>' : '') +
     (end ? action('Voltar ao início','','reset','simple') : '') + '</div></div></section>';
@@ -182,6 +189,7 @@ function render(html, focus = true) {
   page.classList.add('newPage');
   if (page === front) page.setAttribute('aria-labelledby','book-title');
   book.append(page);
+  resume();
   if (focus) find('h1,h2',page)?.focus({preventScroll:true});
   setTimeout(() => { if (old !== page) old.remove(); },motion.matches ? 0 : 470);
 }
@@ -197,7 +205,6 @@ function change(index) {
   if (index < 0 || index >= story.length) return;
   clearTimeout(unlockTimer);
   clearTimeout(cutTimer);
-  clearTimeout(claimTimer);
   playingCut = false;
   const forward = index > current;
   current = index;
@@ -237,6 +244,7 @@ function change(index) {
   const warm = {vigia:['contar','corrida'],familia:['segredo'],espanto:['pata'],
     jogo:['nugete','pata'],carta:['carta'],bilhete:['spa'],spa:['memoria'],memoria:['fim']};
   if (warm[scene.pic]) soundtrack.prepare(...warm[scene.pic]);
+  warmUp();
   busy = true;
   unlockTimer = setTimeout(() => {busy = false;}, scene.pic === 'bilhete' && forward && !motion.matches ? 1340 : 285);
 }
@@ -268,7 +276,7 @@ book.addEventListener('click', event => {
   if (current === gameIndex) {
     const target = event.target.closest('.hotspot');
     if (target) trySpot(target);
-    else if (event.target.closest('.hunt') && found.size < 3) {
+    else if (!busy && event.target.closest('.hunt') && found.size < 3) {
       feedback('Aí só encontrei migalhas… Tenta outro sítio, mamá.');
       soundtrack.effect('no');
     }
@@ -298,14 +306,14 @@ else window.addEventListener('load',warmUp,{once:true});
 
 // Bounds expressed as a percentage of the square scene. They follow it when the screen rotates.
 const spots = [
-  ['plant','Planta no aparador',94.4,31,11.2,15,'Está escondido atrás de um vaso, ao lado da árvore.'],
+  ['plant','Planta no aparador',93.8,31,12.4,15,'Há duas coisas verdes no aparador. Uma delas não tem luzes…'],
   ['slippers','Chinelos vermelhos',23.5,79.7,21,14,'Lembras-te do que ouvi quando foste à cozinha?'],
-  ['cushion','Almofada do Pai Natal',88.4,53,22.9,20.3,'O Pai Natal está sentado em cima de um, no sofá.'],
+  ['cushion','Almofada do Pai Natal',88.4,53,22.9,20.3,'Hoje há um senhor de barbas no sofá. E não é o pai.'],
   ['controller','Comando da consola',52,59,15,12,'É o comando do pai. Se ligares a consola, nunca mais saímos daqui.'],
   ['ball','Bola de ténis',65.7,80.8,13,12,'Atira! Atira! Espera… primeiro os nugetes.'],
   ['gift','Presente vermelho',38.9,46.6,12.8,11.7,'Esse tem laço. Os meus presentes costumam ter cheiro a frango.'],
   ['pine','Árvore de Natal',83.1,27.7,11.5,17,'A árvore pica! Já experimentaste a planta ao lado?'],
-  ['television','Televisão',14.3,40.5,23,21,'Aqui só há nugetes nos anúncios.'],
+  ['television','Televisão',14.6,41.8,20.3,24.5,'Olha, mamá! Está a dar o meu filme preferido. Nós os três!'],
   ['records','Discos e guitarras',16.5,14.4,31,17,'São os discos do pai. Se mexermos aí, ele dá por isso.'],
   ['pictures','Quadros na parede',50.6,20,20.5,18.3,'Esta senhora viu tudo. Mas não diz uma palavra.'],
   ['lamp','Candeeiro',34.1,27.7,10,11.5,'Luz já temos. Falta o meu lanche!'],
@@ -314,13 +322,14 @@ const spots = [
 const hiding = spots.filter(s => s.treasure);
 function gameHTML() {
   const targets = spots.map((s,i) =>
-    '<button type="button" class="hotspot" data-at="' + s.id + '" aria-label="' + s.label +
+    '<button type="button" class="hotspot" ' + (s.id==='television'?'aria-pressed="false" ':'') + 'data-at="' + s.id + '" aria-label="' + s.label +
     '" style="left:' + s.x + '%;top:' + s.y + '%;width:' + s.w + '%;height:' + s.h + '%;--lag:-' + (i*3.47 % 4.2).toFixed(2) + 's">' +
     svg('star','glint') + '</button>').join('');
   return '<section class="page game" aria-labelledby="heading">' + backdrop +
     '<div class="game-header"><h2 id="heading" tabindex="-1">A caça aos nugetes</h2>' +
     '<div class="tally" role="img">' + ('<div class="slot">' + svg('biscuit') + '</div>').repeat(3) + '</div></div>' +
-    '<div class="hunt" role="group" aria-label="Explorar a sala"><img src="art/sala.webp" alt="A nossa sala de Natal, com o sofá, a televisão e a mesa de centro.">' + palco.lights('sala') + targets + '</div>' +
+    '<div class="hunt" role="group" aria-label="Explorar a sala"><img src="art/sala.webp" alt="A nossa sala de Natal, com o sofá, a televisão e a mesa de centro.">' +
+    '<i class="tv-screen" aria-hidden="true"></i><i class="lamp-light" aria-hidden="true"></i>' + palco.lights('sala') + targets + '</div>' +
     '<div class="game-note"><div class="react"><img class="mood" alt="" src="art/pose-0.webp"><p id="response" role="status" aria-live="polite"></p></div><div id="options">' +
     action('Dá-me uma pista','tip','hint','simple') + '</div></div></section>';
 }
@@ -331,20 +340,27 @@ function feedback(message) {
   if (!motion.matches && el.animate) el.animate([{opacity:.35,transform:'translateY(4px)'},{opacity:1,transform:'translateY(0px)'}],{duration:270,easing:'ease-out'});
 }
 function removeHint() {
-  const hint = find('.focused',page);
+  const hint = find('[aria-describedby="response"]',page);
   if (hint) {
     hint.classList.remove('focused');
     hint.removeAttribute('aria-describedby');
+    const button = find('[data-go="hint"]',page);
+    if (button) button.innerHTML = svg('tip') + 'Dá-me uma pista';
   }
 }
 function giveHint() {
   const next = hiding.find(s => !found.has(s.id));
   if (!next) return;
-  removeHint();
   const target = find('[data-at="' + next.id + '"]',page);
-  target.classList.add('focused');
-  target.setAttribute('aria-describedby','response');
-  feedback(next.comment);
+  if (!target.hasAttribute('aria-describedby')) {
+    target.setAttribute('aria-describedby','response');
+    feedback(next.comment);
+    find('[data-go="hint"]',page).innerHTML = svg('paw') + 'Mostra-me onde';
+  } else {
+    target.classList.add('focused');
+    feedback('Aqui, mamá! ' + ({plant:'Espreita o vaso ao lado da árvore.',slippers:'Vê dentro dos teus chinelos.',cushion:'Levanta a almofada do Pai Natal.'})[next.id]);
+    target.focus({preventScroll:true});
+  }
   soundtrack.effect('hint');
 }
 function updateRoom() {
@@ -399,9 +415,18 @@ function trySpot(el) {
   removeHint();
   const at = middle(el);
   if (!spot.treasure) {
-    feedback(spot.comment);
+    const room = find('.hunt',page);
+    let message = spot.comment;
+    if (spot.id === 'television') {
+      const on = room.classList.toggle('on-air');
+      el.setAttribute('aria-pressed',String(on));
+      if (!on) message = 'Pronto, acabou o filme. Agora, onde é que eu ia?';
+    } else if (spot.id === 'lamp' && !motion.matches) {
+      find('.lamp-light',room).animate?.([{opacity:0},{opacity:1,offset:.24},{opacity:0}],{duration:1250});
+    }
+    feedback(message);
     if (spot.id === 'ball') soundtrack.cue('bola');
-    else soundtrack.effect('no');
+    else if (spot.id !== 'television' && spot.id !== 'lamp') soundtrack.effect('no');
     if (spot.id === 'ball') bounce(at);
     else spark(at.x,at.y,4,'star');
     return;
@@ -409,9 +434,11 @@ function trySpot(el) {
   const pos = found.size;
   const target = middle(page.querySelectorAll('.slot')[pos]);
   found.add(spot.id);
+  // Claim the spot on this tap. Flight and sparkles must not overwrite a later hint.
+  updateRoom();
   soundtrack.cue('nugete');
   spark(at.x,at.y,11,'star');
-  if (motion.matches || !fx.animate) { updateRoom(); return; }
+  if (motion.matches || !fx.animate) return;
   const bone = document.createElement('span');
   bone.className = 'float-cookie';
   bone.innerHTML = svg('biscuit');
@@ -428,8 +455,6 @@ function trySpot(el) {
     bone.remove();
     if (page.contains(el)) spark(target.x,target.y,6,'star');
   };
-  clearTimeout(claimTimer);
-  claimTimer = setTimeout(updateRoom,540);
 }
 
 function spark(x,y,count,kind) {
@@ -491,13 +516,11 @@ function fit() {
   }));
 }
 function paint(now) {
-  if (document.hidden || motion.matches) { clock = 0; return; }
   clock = requestAnimationFrame(paint);
   if (now-last < 32) return;
   last = now;
   const time = now*.001;
   ctx.clearRect(0,0,width,height);
-  if (current===gameIndex || ['bilhete','roupao'].includes(story[current].pic)) return;
   ctx.fillStyle = '#ffda82'; ctx.shadowColor = '#ffaa34';
   for (const p of particles) {
     const x = p.x + 14*Math.cos(time*.59+p.phase);
@@ -510,7 +533,12 @@ function paint(now) {
   }
 }
 function resume() {
-  if (!clock && !document.hidden && !motion.matches) clock = requestAnimationFrame(paint);
+  const still = current === gameIndex || ['bilhete','roupao'].includes(story[current].pic);
+  if (document.hidden || motion.matches || still) {
+    if (clock) cancelAnimationFrame(clock);
+    clock = 0;
+    ctx.clearRect(0,0,width,height);
+  } else if (!clock) clock = requestAnimationFrame(paint);
 }
 fit(); resume();
 if (window.ResizeObserver) new ResizeObserver(fit).observe(find('#stage'));

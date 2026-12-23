@@ -18,7 +18,7 @@ const palco = (() => {
   }
   const paw='<svg viewBox="0 0 32 32" aria-hidden="true"><use href="#paw"/></svg>';
   const heart='<svg viewBox="0 0 32 32" aria-hidden="true"><use href="#heart"/></svg>';
-  const pet=(box,caption=false)=>'<button type="button" class="pet" aria-label="Fazer uma festinha ao Ozzy" style="'+
+  const pet=(box,caption=false,label='Fazer uma festinha ao Ozzy')=>'<button type="button" class="pet" aria-label="'+label+'" style="'+
     (box?'left:'+box[0]+'%;top:'+box[1]+'%;width:'+box[2]+'%;height:'+box[3]+'%':'')+'">'+
     (caption?'<span class="caress">'+heart+' Faz-me uma festinha</span>':'')+'</button>';
   function lids(x1,y1,x2,y2,w,angle) {
@@ -43,10 +43,27 @@ const palco = (() => {
       '<span class="awake">'+lids(45.46,29,59.45,28.7,4.35,-1)+'</span></div>'+
       lights('poltrona')+pet([33,6,42,38],s.pic==='janela');
   }
+  function keepsake(picture) {
+    const turn='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6H2l4-4M2 6h13a7 7 0 1 1 0 14H9" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2.2"/></svg>';
+    return '<button type="button" class="print" aria-label="Virar a fotografia" aria-describedby="photo-caption">'+
+      '<span class="print-fold">'+
+        '<span class="print-face print-front">'+
+          '<span class="snapshot">'+picture+'<span class="turn-tip">'+turn+'Vira a foto</span></span>'+
+          '<span id="photo-caption">O nosso primeiro Natal de casados</span>'+
+        '</span>'+
+        '<span class="print-face print-back" aria-hidden="true">'+
+          '<span class="scribble"><b>Fica entre nós, mamá…</b> '+
+          '<span>Eu ia dizer que sim logo ao primeiro nugete.</span> '+
+          '<span>Mas o pai continuou a falar.</span> '+
+          '<b>Ozzy '+paw+'</b></span>'+
+          '<span class="turn-tip">'+turn+'Ver foto</span>'+
+        '</span>'+
+      '</span></button><span class="photo-status" role="status"></span>';
+  }
   function artwork(s,extra){
     const base=s.art||s.pic;
     const picture='<img class="still" src="art/'+base+'.webp" alt="'+s.alt+'">';
-    if(s.pic==='memoria')return '<div class="print"><div class="snapshot">'+picture+'</div><span>O nosso primeiro Natal de casados</span></div>';
+    if(s.pic==='memoria')return keepsake(picture);
     let detail='';
     const chairScene=s.art==='poltrona-1';
     if(s.pic==='espanto')detail=eyes()+lids(33.34,37.45,61.65,43.32,9.3,11)+pet([16,1,69,69]);
@@ -57,10 +74,23 @@ const palco = (() => {
     if(s.pic==='acordo')detail=pet([2,10,46,43])+'<span class="signature" aria-hidden="true">'+paw+'<b>Ozzy</b></span>';
     if(s.pic==='proposta')detail=pet([12,3,77,65]);
     if(s.pic==='pata')detail='<button class="high-five" type="button" data-go="paw" aria-label="Dar a pata ao Ozzy"><span>'+paw+'</span></button>';
-    if(s.pic==='roupao')detail='<span class="cucumber" aria-hidden="true"></span><span class="snores" aria-hidden="true"><i>z</i><i>z</i><i>z</i></span>'+pet([29,2,43,42]);
+    if(s.pic==='roupao')detail='<span class="cucumber" aria-hidden="true"></span><span class="snores" aria-hidden="true"><i>z</i><i>z</i><i>z</i></span>'+pet([27,1,46,73],false,'Fazer uma massagem ao Ozzy');
     return '<div class="painting">'+(chairScene?chair(s):picture+lights(base)+detail)+extra+'</div>';
   }
   async function portrait(root,promise){
+    // Both sides work immediately, even if the private photograph isn't available.
+    const print=root.querySelector('.print');
+    const front=print.querySelector('.print-front'), back=print.querySelector('.print-back');
+    const status=root.querySelector('.photo-status');
+    print.onclick=()=>{
+      const turned=print.classList.toggle('turned');
+      front.setAttribute('aria-hidden',String(turned));
+      back.setAttribute('aria-hidden',String(!turned));
+      print.setAttribute('aria-label',turned?'Voltar a ver a fotografia':'Virar a fotografia');
+      if (turned) print.removeAttribute('aria-describedby');
+      else print.setAttribute('aria-describedby','photo-caption');
+      status.textContent=turned ? back.querySelector('.scribble').textContent : front.querySelector('#photo-caption').textContent;
+    };
     const url=await promise;
     if(!url || !root.isConnected || root.inert)return;
     const photo=new Image();
@@ -87,7 +117,7 @@ const palco = (() => {
       '<span class="eyes-wide">'+lids(57.7,37.1,72.9,44.9,3.8,18)+'</span>'+pet(null));
     let lastStroke=0,lastPrint=0;
     function trace(e){
-      if(motion.matches || e.target.closest('#controls,.delivery'))return;
+      if(motion.matches || e.target.closest('#controls,.delivery,.print'))return;
       const now=performance.now();
       if(now-lastPrint<90)return;
       lastPrint=now;
@@ -104,6 +134,14 @@ const palco = (() => {
       const area=button.parentElement;
       if(area.querySelector('.sleeping')) area.classList.add('awoken');
       area.classList.add('loved');
+      const spa=area.closest('[data-scene="roupao"]');
+      if (spa && getComputedStyle(spa.querySelector('.actions')).visibility!=='hidden') {
+        const reply=spa.querySelector('.reply');
+        const original=reply.dataset.original ||= reply.textContent;
+        if (reply.textContent===original) reply.textContent='Aí mesmo, mamá…';
+        clearTimeout(area.massage);
+        area.massage=setTimeout(()=>{reply.textContent=original;},3200);
+      }
       clearTimeout(area.calm);
       area.calm=setTimeout(()=>area.classList.remove('loved'),920);
       if(!motion.matches)spark(x,y,hearts,'heart');

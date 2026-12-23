@@ -79,7 +79,7 @@ const soundtrack = (() => {
   // A preference for music is not proof that the browser has started playback.
   function playing() {
     if (!enabled || document.hidden || away) return false;
-    if (score) return started;
+    if (score) return started && !score.paused && !score.ended;
     if (!useTrack) return context?.state === 'running';
     return duck ? started : audible && !track?.paused;
   }
@@ -216,20 +216,32 @@ const soundtrack = (() => {
       const el = new window.Audio();
       el.preload = 'auto';
       const version = {carta:9, fim:9, corrida:10}[name];
-      el.src = 'sons/' + name + '.mp3' + (version ? '?v=' + version : '');
       el.loop = name === 'segredo';
+      if (Object.values(scores).includes(name)) {
+        el.onplaying = el.onpause = () => { if (score === el) sync(); };
+        el.onended = () => finishScore(el);
+      }
+      el.src = 'sons/' + name + '.mp3' + (version ? '?v=' + version : '');
       sounds.set(name,el);
     }
     return sounds.get(name);
   }
+  // Return to the waltz without repeating one-off sounds like opening the letter.
+  function finishScore(el) {
+    if (el !== score) return;
+    score = null;
+    mix();
+    if (started && enabled && !away && !document.hidden) play(false);
+    else sync();
+  }
   function playScore() {
     const el = score;
-    if (!el.paused || el.ended) return;
+    if (el.ended) return finishScore(el);
+    if (!el.paused) return;
     const failed = error => {
       if (el !== score || error?.name === 'AbortError' || document.hidden || away || !enabled) return;
-      score = null;
-      mix();
-      play(false);
+      if (error?.name === 'NotAllowedError') return sync();
+      finishScore(el);
     };
     try { el.play()?.catch(failed); } catch (error) { failed(error); }
   }
