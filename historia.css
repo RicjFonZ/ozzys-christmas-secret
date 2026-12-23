@@ -261,10 +261,6 @@ h1 span{display:block;white-space:nowrap}
 }
 @keyframes footfall{0%,100%{opacity:.42;transform:scaleX(1.1)}53%{opacity:.94;transform:scaleX(.78)}}
 @keyframes crossRoom{0%{transform:translateX(-104%)}100%{transform:translateX(236%)}}
-@keyframes dots{0%{opacity:.15}45%{opacity:1}90%,100%{opacity:.15}}
-.beat{display:flex;gap:10px;position:absolute;bottom:9%;left:50%;transform:translateX(-50%)}
-.beat i{display:block;width:8px;height:8px;background:#ffe0a6;border-radius:50%;animation:dots .8s infinite ease both}
-.beat i:nth-child(2){animation-delay:.14s}.beat i:last-child{animation-delay:.28s}
 @media(max-aspect-ratio:1/1){.cut{mask-image:linear-gradient(transparent,#000 14%,#000 94%,transparent)}}
 
 /* Search room */
@@ -296,9 +292,6 @@ h1 span{display:block;white-space:nowrap}
 .game-note{grid-row:3;grid-column:1;padding:0 2vw;margin-top:3vh;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2.2vh}
 .game-note p{min-height:3em;max-width:23em;text-wrap:balance;display:grid;align-items:center}
 .game .cta{font-size:clamp(1rem,1.38vw,1.22rem);min-width:0;margin:3px 0}
-.game .done{gap:0}
-.game .done p{margin-bottom:2vh}
-.game .done .simple{margin-top:5px}
 .float-cookie{width:58px;height:40px;position:absolute;display:flex;align-items:center;justify-content:center}
 .float-cookie svg{width:100%;height:100%}
 .fleck{position:absolute;display:block;will-change:transform,opacity}
@@ -312,8 +305,6 @@ h1 span{display:block;white-space:nowrap}
   .hunt{border-radius:0;box-shadow:none;mask-image:linear-gradient(transparent,#000 6%,#000 93%,transparent);flex:none}
   .game-note{margin-top:0;padding:0 5vw;min-height:13vh;gap:.52vh}
   .game-note p{font-size:clamp(1rem,2.1vh,1.25rem);min-height:2.75em;line-height:1.32}
-  .game .done p{margin-bottom:.8vh}
-  .game .done .simple{min-height:37px;margin-top:0}
   .game .cta{min-height:46px;padding:.68em 1.5em}
 }
 @media(max-aspect-ratio:1/1) and (max-height:720px){
@@ -322,8 +313,6 @@ h1 span{display:block;white-space:nowrap}
   .game-header h2{font-size:1.47rem}
   .slot{width:34px}
   .tally{min-height:27px}
-  .game .done .simple{font-size:.92rem;min-height:34px}
-  .game .done p{font-size:1rem}
 }
 @media(min-aspect-ratio:1/1) and (max-height:495px){
   .game-header{padding-top:46px}
@@ -331,8 +320,6 @@ h1 span{display:block;white-space:nowrap}
   .slot{width:36px}
   .game-note{margin-top:1vh;gap:.5vh}
   .game-note p{min-height:2.6em}
-  .game .done p{margin-bottom:.6vh}
-  .game .done .simple{margin:0}
 }
 
 /* Handwritten letter */

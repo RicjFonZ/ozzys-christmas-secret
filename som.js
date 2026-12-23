@@ -215,7 +215,8 @@ const soundtrack = (() => {
     if (!sounds.has(name)) {
       const el = new window.Audio();
       el.preload = 'auto';
-      el.src = 'sons/' + name + '.mp3' + (name === 'carta' || name === 'fim' ? '?v=9' : '');
+      const version = {carta:9, fim:9, corrida:10}[name];
+      el.src = 'sons/' + name + '.mp3' + (version ? '?v=' + version : '');
       el.loop = name === 'segredo';
       sounds.set(name,el);
     }
@@ -232,7 +233,7 @@ const soundtrack = (() => {
     };
     try { el.play()?.catch(failed); } catch (error) { failed(error); }
   }
-  // All timed Foley, including the pause before the chase, starts within a tap.
+  // Start each clip within the gesture that triggers it, including on iOS.
   function cue(name) {
     if (!enabled || document.hidden || away || !name) return;
     try {

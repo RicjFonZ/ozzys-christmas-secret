@@ -25,11 +25,14 @@ const story = [
   { pic:'cover', step:0 },
   { pic:'janela', art:'poltrona-1', step:1, title:'É sobre o pai…', sound:'sesta',
     words:'Ele pediu-me um favor. Logo a mim, que tenho a missão mais importante desta casa.',
-    aside:'Estava só a descansar os olhos.',
     next:'Que missão, Ozzy?', alt:'O Ozzy acorda na poltrona ao pé da janela.' },
   { pic:'vigia', art:'poltrona-1', step:1, title:'Tomar conta de ti, mamá!',
-    words:'Tu dizes «Vou só à cozinha. Fica aqui, já volto!» E eu, muito obediente…',
-    aside:'«Está bem, mamá.»', next:'Fica, Ozzy', icon:'paw', alt:'O Ozzy olha para a janela e depois para a cozinha, de orelhas no ar.' },
+    words:'Tu levantas-te. Eu levanto as orelhas. Dás dois passos para a cozinha, olhas para trás e dizes…',
+    next:'Fica, Ozzy. Já volto!', icon:'paw', alt:'O Ozzy olha para a janela e depois para a cozinha, de orelhas no ar.' },
+  { pic:'contar', art:'poltrona-1', step:1, title:'Aguento três segundos.',
+    words:'<span class="second"><b>Um…</b> Ainda te vejo daqui.</span>' +
+          '<span class="second"><b>Dois…</b> Já só ouço os teus chinelos.</span>',
+    next:'Trê… Espera por mim!', icon:'paw', alt:'O Ozzy tenta ficar na poltrona, atento aos passos da mamá.' },
   { pic:'cozinha', step:2, title:'Novo recorde, mamá!',
     words:'Hoje aguentei dois segundos.',
     aside:'Ontem arranquei logo no «fi» de «fica».',
@@ -59,6 +62,8 @@ const story = [
     words:'Dei a pata ao pai. Só que ele escondeu os meus três nugetes na sala. Ajudas-me, mamá?',
     next:'Vamos à procura', icon:'paw', alt:'O Ozzy dá a pata ao pai para fechar o negócio. Em cima da mesa, três nugetes.' },
   { pic:'jogo', step:5 },
+  { pic:'pata', art:'pose-3', step:5, title:'Dá cá a pata, mamá!',
+    words:'Toca na minha pata para selarmos o acordo.', alt:'O Ozzy estica a pata até ti.' },
   { pic:'carta', step:6, title:'Um acordo é um acordo.',
     words:'Esta carta é para ti, mamá. O pai escreveu. Eu lambi o envelope.',
     next:'Abrir a carta', icon:'post', alt:'O Ozzy traz na boca uma carta vermelha com uma patinha dourada no selo.' },
@@ -89,7 +94,7 @@ const gameIndex = story.findIndex(s => s.pic === 'jogo');
 const giftIndex = story.findIndex(s => s.pic === 'spa');
 const found = new Set();
 const images = new Map();
-let busy = false, current = 0, page = front, playingCut = false, cutTimer = 0, claimTimer = 0;
+let busy = false, current = 0, page = front, playingCut = false, cutTimer = 0, claimTimer = 0, unlockTimer = 0;
 const art = src => {
   if (!images.has(src)) {
     const img = new Image();
@@ -100,7 +105,7 @@ const art = src => {
   return images.get(src);
 };
 const warmUp = () => {
-  ['corrida','sala','salto','cozinha','manga','familia','segredo','espanto','acordo','carta','spa','roupao',
+  ['corrida','sala','cozinha','manga','familia','segredo','espanto','acordo','carta','spa','roupao',
     ...[0,1,2,3].flatMap(i=>['poltrona-'+i,'pose-'+i])].forEach(art);
 };
 function showSound(active, enabled) {
@@ -135,7 +140,7 @@ function updateControls() {
 }
 
 function details(pic) {
-  if (pic === 'janela' || pic === 'vigia') {
+  if (pic === 'janela' || pic === 'vigia' || pic === 'contar') {
     let flakes = '';
     for (let i=0;i<34;i++) flakes += '<i style="left:'+(i*53%99)+'%;animation-delay:-'+(i*.97%7).toFixed(2)+'s;animation-duration:'+(3+i%5)+'.5s;opacity:'+(.35+i%7*.09).toFixed(2)+'"></i>';
     return '<div class="snow" aria-hidden="true">'+flakes+'</div>';
@@ -149,14 +154,15 @@ function sceneHTML(s) {
   const father = s.who === 'Pai';
   const soundMark = svg(father ? 'heart' : 'paw');
   const end = s.pic === 'roupao';
-  return '<section class="page scene" data-scene="' + s.pic + '" aria-labelledby="heading" style="--art:url(' + imageSource(s.art || s.pic) + ')">' +
+  const palm = s.pic === 'pata';
+  return '<section class="page scene' + (palm ? ' palm' : '') + '" data-scene="' + s.pic + '" aria-labelledby="heading" style="--art:url(' + imageSource(s.art || s.pic) + ')">' +
     backdrop + '<div class="frame"><div class="shot"' + (s.pic==='carta' ? ' data-go="next"' : '') + '>' +
     palco.artwork(s,details(s.pic)) + '</div></div>' +
     '<div class="dialogue"><div class="role">' + decor + soundMark + (s.who || 'Ozzy') + decor + '</div>' +
     (s.offer ? '<div class="offer" aria-hidden="true">'+svg('biscuit').repeat(s.offer)+'</div>' : '') +
     '<h2 id="heading" tabindex="-1">' + s.title + '</h2><p>' + s.words + '</p>' +
     (s.aside ? '<p class="reply">' + s.aside + '</p>' : '') +
-    '<div class="actions">' + action(s.next, s.icon, end ? 'gift' : 'next') +
+    '<div class="actions">' + (palm ? action('Jogar outra vez','','searchAgain','simple') : action(s.next, s.icon, end ? 'gift' : 'next')) +
     (s.pic==='spa' ? '<div class="delivery" aria-live="polite"></div>' : '') +
     (end ? action('Voltar ao início','','reset','simple') : '') + '</div></div></section>';
 }
@@ -181,22 +187,15 @@ function render(html, focus = true) {
 }
 function chase() {
   playingCut = true;
-  page.classList.add('waiting');
-  find('.actions',page).inert=true;
-  find('h2',page).textContent='Eu fico aqui.';
-  find('.dialogue p',page).textContent='Um segundo…';
-  find('.reply',page).textContent='Dois segundos…';
   soundtrack.cue('corrida');
-  cutTimer=setTimeout(()=>{
-    render('<section class="page chase" aria-label="O Ozzy corre atrás da mamá até à cozinha.">' + backdrop +
-      '<div class="cut"><img src="art/sala.webp" alt="">' + palco.lights('sala') +
-      '<div class="dash"><div class="runner"></div></div></div>' +
-      '<div class="beat" aria-hidden="true"><i></i><i></i><i></i></div></section>',false);
-    cutTimer=setTimeout(()=>change(current+1),1510);
-  },1940);
+  render('<section class="page chase" aria-label="O Ozzy corre atrás da mamá até à cozinha.">' + backdrop +
+    '<div class="cut"><img src="art/sala.webp" alt="">' + palco.lights('sala') +
+    '<div class="dash"><div class="runner"></div></div></div></section>',false);
+  cutTimer=setTimeout(()=>change(current+1),1510);
 }
 function change(index) {
   if (index < 0 || index >= story.length) return;
+  clearTimeout(unlockTimer);
   clearTimeout(cutTimer);
   clearTimeout(claimTimer);
   playingCut = false;
@@ -210,11 +209,8 @@ function change(index) {
     found.clear();
     render(null);
   } else if (index === gameIndex) {
-    if (found.size===3) showPaw();
-    else {
-      render(gameHTML());
-      updateRoom();
-    }
+    render(gameHTML());
+    updateRoom();
   } else if (scene.pic === 'bilhete') {
     render(letter);
     if (forward && !motion.matches) {
@@ -225,6 +221,10 @@ function change(index) {
     }
   } else {
     render(sceneHTML(scene));
+    if (scene.pic === 'contar' && forward && !motion.matches) {
+      page.classList.add('counting');
+      soundtrack.cue('contar');
+    }
     if (scene.pic === 'spa') {
       voucher.mount(find('.delivery',page), svg('post'));
       voucher.photograph();
@@ -234,11 +234,11 @@ function change(index) {
     else if (scene.sound) soundtrack.cue(scene.sound);
     else if (scene.pic === 'spa' && forward) celebrate();
   }
-  const warm = {janela:['corrida'],vigia:['corrida'],familia:['segredo'],espanto:['pata'],
-    jogo:['nugete','salto','pata'],carta:['carta'],bilhete:['spa'],spa:['memoria'],memoria:['fim']};
+  const warm = {vigia:['contar','corrida'],familia:['segredo'],espanto:['pata'],
+    jogo:['nugete','pata'],carta:['carta'],bilhete:['spa'],spa:['memoria'],memoria:['fim']};
   if (warm[scene.pic]) soundtrack.prepare(...warm[scene.pic]);
   busy = true;
-  setTimeout(() => {busy = false;}, scene.pic === 'bilhete' && forward && !motion.matches ? 1340 : 285);
+  unlockTimer = setTimeout(() => {busy = false;}, scene.pic === 'bilhete' && forward && !motion.matches ? 1340 : 285);
 }
 function navigate(go) {
   if (busy) return;
@@ -253,8 +253,12 @@ function navigate(go) {
     return change(gameIndex);
   }
   if (go !== 'next') return;
-  if (current === gameIndex) return highFive();
-  if (story[current].pic === 'vigia' && !motion.matches) return chase();
+  if (current === gameIndex && page.dataset.gameDone !== 'true') return;
+  if (story[current].pic === 'pata') return highFive();
+  if (story[current].pic === 'contar' && !motion.matches) {
+    if (getComputedStyle(find('.actions',page)).visibility === 'hidden') return;
+    return chase();
+  }
   change(current+1);
 }
 prev.onclick = () => navigate('prev');
@@ -286,7 +290,7 @@ document.addEventListener('keydown', e => {
   if (e.key === 'ArrowLeft') navigate('prev');
   if (e.key === 'ArrowRight' && current < story.length-1) navigate('next');
 });
-palco.install(book,front,()=>page,spark,motion);
+palco.install(book,front,spark,motion);
 art('poltrona-0');
 art('poltrona-1');
 if (document.readyState === 'complete') warmUp();
@@ -295,7 +299,7 @@ else window.addEventListener('load',warmUp,{once:true});
 // Bounds expressed as a percentage of the square scene. They follow it when the screen rotates.
 const spots = [
   ['plant','Planta no aparador',94.4,31,11.2,15,'Está escondido atrás de um vaso, ao lado da árvore.'],
-  ['slippers','Chinelos vermelhos',23.5,79.7,21,14,'Um deles tem cheirinho a pés…'],
+  ['slippers','Chinelos vermelhos',23.5,79.7,21,14,'Lembras-te do que ouvi quando foste à cozinha?'],
   ['cushion','Almofada do Pai Natal',88.4,53,22.9,20.3,'O Pai Natal está sentado em cima de um, no sofá.'],
   ['controller','Comando da consola',52,59,15,12,'É o comando do pai. Se ligares a consola, nunca mais saímos daqui.'],
   ['ball','Bola de ténis',65.7,80.8,13,12,'Atira! Atira! Espera… primeiro os nugetes.'],
@@ -368,19 +372,8 @@ function updateRoom() {
   if (size === 3) {
     page.dataset.gameDone = 'true';
     find('.hunt',page).inert = true;
-    find('#options',page).replaceChildren();
-    if (motion.matches) return showPaw();
-    find('.hunt',page).insertAdjacentHTML('beforeend','<div class="sprint" aria-hidden="true"><i></i></div>');
-    cutTimer = setTimeout(showPaw,1470);
+    find('#options',page).innerHTML = action('Fica entre nós, Ozzy!', 'paw');
   }
-}
-function showPaw() {
-  const s={pic:'pata',art:'pose-3',alt:'O Ozzy estica a pata até ti.'};
-  render('<section class="page scene palm" data-scene="pata" aria-labelledby="heading" style="--art:url(art/pose-3.webp)">'+
-    backdrop+'<div class="frame"><div class="shot">'+palco.artwork(s,'')+'</div></div>'+
-    '<div class="dialogue"><div class="role">'+decor+svg('paw')+'Ozzy'+decor+'</div>'+
-    '<h2 id="heading" tabindex="-1">Dá cá a pata, mamá!</h2><p>Os três nugetes! Agora toca na minha pata para selarmos o acordo.</p>'+
-    '<div class="actions">'+action('Jogar outra vez','','searchAgain','simple')+'</div></div></section>');
 }
 function highFive() {
   if (found.size!==3 || page.dataset.scene!=='pata' || playingCut) return;
@@ -393,7 +386,7 @@ function highFive() {
   spark(pt.x,pt.y,14,'heart');
   find('h2',page).textContent='Combinado!';
   find('.dialogue p',page).textContent='O pai deixou-te uma coisa…';
-  cutTimer=setTimeout(()=>change(gameIndex+1),motion.matches ? 50 : 1080);
+  cutTimer=setTimeout(()=>change(current+1),motion.matches ? 50 : 1080);
 }
 function middle(element) {
   const rect = element.getBoundingClientRect();
@@ -416,7 +409,7 @@ function trySpot(el) {
   const pos = found.size;
   const target = middle(page.querySelectorAll('.slot')[pos]);
   found.add(spot.id);
-  soundtrack.cue(pos===2 ? 'salto' : 'nugete');
+  soundtrack.cue('nugete');
   spark(at.x,at.y,11,'star');
   if (motion.matches || !fx.animate) { updateRoom(); return; }
   const bone = document.createElement('span');
@@ -433,10 +426,7 @@ function trySpot(el) {
     {transform:'translate('+x+'px,'+y+'px) scale(.71) rotate(-12deg)'}
   ],{duration:600,easing:'ease-in-out',fill:'forwards'}).onfinish = () => {
     bone.remove();
-    if (current === gameIndex && !el.isConnected) return;
-    if (current === gameIndex) {
-      spark(target.x,target.y,6,'star');
-    }
+    if (page.contains(el)) spark(target.x,target.y,6,'star');
   };
   clearTimeout(claimTimer);
   claimTimer = setTimeout(updateRoom,540);

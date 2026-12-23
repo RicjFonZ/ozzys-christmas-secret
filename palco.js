@@ -48,7 +48,7 @@ const palco = (() => {
     const picture='<img class="still" src="art/'+base+'.webp" alt="'+s.alt+'">';
     if(s.pic==='memoria')return '<div class="print"><div class="snapshot">'+picture+'</div><span>O nosso primeiro Natal de casados</span></div>';
     let detail='';
-    const chairScene=s.pic==='janela'||s.pic==='vigia';
+    const chairScene=s.art==='poltrona-1';
     if(s.pic==='espanto')detail=eyes()+lids(33.34,37.45,61.65,43.32,9.3,11)+pet([16,1,69,69]);
     if(s.pic==='manga')detail=pet([52,38,43,35])+'<button type="button" class="squeaky" aria-label="Apertar a bola do Ozzy"></button>';
     if(s.pic==='cozinha')detail=pet([22,43,29,27]);
@@ -74,7 +74,7 @@ const palco = (() => {
     };
     photo.src=url;
   }
-  function install(book,front,getPage,spark,motion) {
+  function install(book,front,spark,motion) {
     const art=front.querySelector('.keyart');
     // Keep picture/source semantics intact and place controls above the picture.
     const wrap=document.createElement('div');
@@ -109,7 +109,7 @@ const palco = (() => {
       if(!motion.matches)spark(x,y,hearts,'heart');
     }
     function stroke(event) {
-      if(!event.buttons || motion.matches || getPage().classList.contains('waiting'))return;
+      if(!event.buttons || motion.matches)return;
       const pet=event.target.closest('.pet');
       if(pet && performance.now()-lastStroke>119){
         lastStroke=performance.now();
@@ -120,7 +120,7 @@ const palco = (() => {
     book.addEventListener('pointermove',stroke,{passive:true});
     book.addEventListener('click',e=>{
       const button=e.target.closest('.pet,.squeaky');
-      if(!button || getPage().classList.contains('waiting')) return;
+      if(!button) return;
       const rect=button.getBoundingClientRect();
       const x=e.detail?e.clientX:rect.left+rect.width/2,y=e.detail?e.clientY:rect.top+rect.height/2;
       if(button.classList.contains('squeaky'))spark(x,y,6,'star');

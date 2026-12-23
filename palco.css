@@ -5,7 +5,7 @@
 [data-scene="acordo"] .painting{--anchor:69%}
 [data-scene="manga"] .painting,[data-scene="carta"] .painting,[data-scene="memoria"] .painting{--anchor:50%}
 [data-scene="cozinha"] .painting{--anchor:23%}
-[data-scene="roupao"] .painting,[data-scene="vigia"] .painting,[data-scene="janela"] .painting{--anchor:24%}
+:is([data-scene="roupao"],[data-scene="vigia"],[data-scene="janela"],[data-scene="contar"]) .painting{--anchor:24%}
 [data-scene="pata"] .painting{--anchor:45%}
 .frame .shot .painting>.still{animation:focusIn 8s ease-out both}
 .frame .shot .painting.loved>.still,[data-scene="carta"] .frame .shot .painting>.still,[data-scene="pata"] .frame .shot .painting>.still,[data-scene="roupao"] .frame .shot .painting>.still{animation:none}
@@ -63,7 +63,6 @@
   0%,17.5%,35.7%,61.3%,87.7%,100%{opacity:1}
   6%,22%,54%,76%{opacity:0}
 }
-.waiting .awake,.waiting .pet{display:none}
 [data-scene="janela"] .frame .shot .sleeping{animation:wakeUp 2.45s steps(1,end) both}
 @keyframes wakeUp{0%{opacity:1}78%,93%,100%{opacity:0}88%{opacity:1}}
 [data-scene="janela"] .painting.awoken .chair .sleeping{animation:none;opacity:0}
@@ -72,12 +71,14 @@
 .caress{position:absolute;top:188%;left:40%;width:max-content;transform:translateX(-50%) rotate(-4deg);font:700 clamp(1.13rem,5.25cqw,1.84rem)/1.2 var(--hand);text-shadow:0 1px 3px #1e0f05,0 1px 8px #100b04,0 1px 15px #100b04;color:var(--ivory);animation:appear .55s 2.4s both}
 .caress svg{width:.9em;color:#ffae91;vertical-align:-.09em}
 .loved .caress{visibility:hidden}
-.waiting .painting .left-look{animation:peekLeft 1.94s steps(1,end) both!important}
-.waiting .painting .right-look{animation:peekRight 1.94s steps(1,end) both!important}
-.waiting .dialogue .reply{animation:comeIn .21s .92s both}
-.waiting .dialogue .actions{opacity:0;animation:none}
-@keyframes peekLeft{0%,48%,100%{opacity:0}20%{opacity:1}}
-@keyframes peekRight{0%,76%,100%{opacity:0}48%,86%{opacity:1}}
+/* Let each thought stay on the page. Returning to the scene shows the whole count. */
+.second{display:block;line-height:1.55;text-wrap:balance}
+.second b{font:700 1.38em/1.26 var(--hand);color:var(--gold);margin-right:.12em}
+.counting .chair{--watch:13.6s}
+.counting .dialogue p{animation:none}
+.counting .second{animation:rollIn .48s 1.2s both}
+.counting .second + .second{animation-delay:3.2s}
+.counting .dialogue .actions{animation:rollIn .48s 5.6s both}
 .chase .dash{animation-delay:.11s;animation-duration:1.25s}
 .chase .runner{animation-duration:.365s}
 [data-scene="espanto"].newPage{animation-duration:.14s}
@@ -110,9 +111,7 @@
 .react{display:flex;gap:clamp(10px,1.25vw,25px);align-items:center;max-width:29em}
 .react .mood{border-radius:50%;width:clamp(84px,8.5vw,142px);height:auto;aspect-ratio:1;border:2px solid #ffd78d;box-shadow:0 3px 14px #0006;object-fit:cover;flex-shrink:0}
 .game .react p{text-align:left;max-width:17em}
-.sprint{position:absolute;inset:0;pointer-events:none;z-index:4;overflow:hidden}
-.sprint i{position:absolute;left:50%;bottom:7%;width:82%;aspect-ratio:1;background:url(art/salto.webp) 0 0/300% 200% no-repeat;transform-origin:50% 90%;animation:pose .372s steps(1,end) infinite,leap 1.4s cubic-bezier(.36,.06,.69,.36) both;filter:drop-shadow(0 10px 6px #1b09086e)}
-@keyframes leap{from{transform:translate(-54%,-38%) scale(.15);opacity:.2}20%{opacity:1}75%{transform:translate(-49%,4%) scale(.83)}to{transform:translate(-50%,29%) scale(1.94)}}
+.game[data-game-done] .hotspot:not(.found){visibility:hidden}
 .high-five{left:7%;top:44%;width:36%;aspect-ratio:1;touch-action:manipulation;transform:rotate(-10deg)}
 .high-five:before,.high-five:after{content:'';position:absolute;inset:3%;border:2px solid #ffe4a0;border-radius:100%;box-shadow:0 0 15px #ffb53cbb;animation:touchPaw 2s infinite}
 .high-five:after{animation-delay:-.9s}
@@ -131,7 +130,7 @@
   .game .game-header{gap:5px}
   .frame .shot .painting{max-width:115vw}
   .palm .frame .shot{mask-image:linear-gradient(transparent,#000 11%,#000 85%,transparent)}
-  [data-scene="janela"] .frame .shot,[data-scene="vigia"] .frame .shot{max-height:min(104vw,62vh)}
+  :is([data-scene="janela"],[data-scene="vigia"],[data-scene="contar"]) .frame .shot{max-height:min(104vw,62vh)}
   [data-scene="espanto"] .frame .shot,[data-scene="proposta"] .frame .shot{max-height:min(102vw,62vh)}
 }
 @media(max-aspect-ratio:1/1) and (max-height:720px){
