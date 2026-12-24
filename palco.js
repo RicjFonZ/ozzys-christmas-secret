@@ -20,7 +20,10 @@ const palco = (() => {
   const heart='<svg viewBox="0 0 32 32" aria-hidden="true"><use href="#heart"/></svg>';
   const pet=(box,caption=false,label='Fazer uma festinha ao Ozzy')=>'<button type="button" class="pet" aria-label="'+label+'" style="'+
     (box?'left:'+box[0]+'%;top:'+box[1]+'%;width:'+box[2]+'%;height:'+box[3]+'%':'')+'">'+
-    (caption?'<span class="caress">'+heart+' Faz-me uma festinha</span>':'')+'</button>';
+    (caption?'<span class="caress" aria-hidden="true">'+heart+' Faz-me uma festinha</span>':'')+'</button>';
+  // Keep the glass free to play with, even on the cropped portrait layout.
+  const frostyWindow = '<button type="button" class="window-heart" aria-label="Desenhar no vidro da janela">'+
+    '<svg aria-hidden="true" viewBox="0 0 100 105"><path pathLength="1" d="M47 88C38 77 6 56 10 32C15 9 44 14 49 37C64 5 90 14 90 35C90 58 61 74 45 93"/></svg>'+paw+'</button>';
   function lids(x1,y1,x2,y2,w,angle) {
     return [[x1,y1],[x2,y2]].map(([x,y])=>'<i aria-hidden="true" class="lid-eye" style="left:'+x+'%;top:'+y+'%;width:'+w+'%;--tilt:'+angle+'deg"></i>').join('');
   }
@@ -41,7 +44,7 @@ const palco = (() => {
       '<img class="left-look" src="art/poltrona-2.webp" alt=""><img class="right-look" src="art/poltrona-3.webp" alt="">'+
       '<img class="sleeping" src="art/poltrona-0.webp" alt="">'+
       '<span class="awake">'+lids(45.46,29,59.45,28.7,4.35,-1)+'</span></div>'+
-      lights('poltrona')+pet([33,6,42,38],s.pic==='janela');
+      lights('poltrona')+frostyWindow+pet([28,4,58,77],s.pic==='janela');
   }
   function keepsake(picture) {
     const turn='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6H2l4-4M2 6h13a7 7 0 1 1 0 14H9" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2.2"/></svg>';
@@ -66,16 +69,23 @@ const palco = (() => {
     if(s.pic==='memoria')return keepsake(picture);
     let detail='';
     const chairScene=s.art==='poltrona-1';
-    if(s.pic==='espanto')detail=eyes()+lids(33.34,37.45,61.65,43.32,9.3,11)+pet([16,1,69,69]);
-    if(s.pic==='manga')detail=pet([52,38,43,35])+'<button type="button" class="squeaky" aria-label="Apertar a bola do Ozzy"></button>';
-    if(s.pic==='cozinha')detail=pet([22,43,29,27]);
-    if(s.pic==='segredo')detail=pet([51,23,48,42]);
-    if(s.pic==='familia')detail=pet([34,39,35,39]);
-    if(s.pic==='acordo')detail=pet([2,10,46,43])+'<span class="signature" aria-hidden="true">'+paw+'<b>Ozzy</b></span>';
-    if(s.pic==='proposta')detail=pet([12,3,77,65]);
-    if(s.pic==='pata')detail='<button class="high-five" type="button" data-go="paw" aria-label="Dar a pata ao Ozzy"><span>'+paw+'</span></button>';
-    if(s.pic==='roupao')detail='<span class="cucumber" aria-hidden="true"></span><span class="snores" aria-hidden="true"><i>z</i><i>z</i><i>z</i></span>'+pet([27,1,46,73],false,'Fazer uma massagem ao Ozzy');
+    if(s.pic==='espanto')detail=eyes()+lids(33.34,37.45,61.65,43.32,9.3,11)+pet([4,1,91,92]);
+    if(s.pic==='manga')detail=pet([44,34,56,59])+'<button type="button" class="squeaky" aria-label="Apertar a bola do Ozzy"></button>';
+    if(s.pic==='cozinha')detail=pet([14,45,37,54])+shoppingList();
+    if(s.pic==='segredo')detail=pet([42,19,58,74]);
+    if(s.pic==='familia')detail='<button type="button" aria-label="Dar um beijinho à mamá" class="kiss mama"></button>'+
+      '<button type="button" aria-label="Dar um beijinho ao pai" class="kiss pai"></button>'+pet([28,44,46,54]);
+    if(s.pic==='acordo')detail=pet([0,13,50,76])+'<span class="signature" aria-hidden="true">'+paw+'<b>Ozzy</b></span>';
+    if(s.pic==='proposta')detail=pet([3,3,94,88]);
+    if(s.pic==='pata')detail=pet([32,1,62,70])+'<button class="high-five" type="button" data-go="paw" aria-label="Dar a pata ao Ozzy"><span>'+paw+'</span></button>';
+    if(s.pic==='carta')detail=pet([24,0,56,40]);
+    if(s.pic==='roupao')detail='<span class="cucumber" aria-hidden="true"></span><span class="snores" aria-hidden="true"><i>z</i><i>z</i><i>z</i></span>'+pet([15,1,70,97],false,'Fazer uma massagem ao Ozzy');
     return '<div class="painting">'+(chairScene?chair(s):picture+lights(base)+detail)+extra+'</div>';
+  }
+  function shoppingList(){
+    return '<button class="magnet" type="button" aria-label="Espreitar a lista das compras" aria-expanded="false" aria-controls="groceries"></button>'+
+      '<button type="button" id="groceries" class="groceries" hidden><span>Lista das compras</span>'+
+      '<s>Pão</s><s>Leite</s><b>Nugetes</b><b>Mais nugetes</b><i>Ozzy '+paw+'</i><span class="dismiss">Fechar</span></button>';
   }
   async function portrait(root,promise){
     // Both sides work immediately, even if the private photograph isn't available.
@@ -104,6 +114,90 @@ const palco = (() => {
     };
     photo.src=url;
   }
+  // A stroke belongs to the dog until the finger comes up, even outside the button.
+  // Some touch browsers report zero buttons while the pointer is still down.
+  function petGestures(book,react) {
+    let stroke=null, last=null;
+    function start(e) {
+      if(e.isPrimary===false || (e.pointerType==='mouse' && e.button!==0))return;
+      stroke=null;
+      const button=e.target.closest('.pet');
+      if(!button || button.closest('.gone'))return;
+      const {pointerId:id,clientX:x,clientY:y}=e;
+      if(id!=null) {
+        try { button.setPointerCapture?.(id); } catch { /* detached between gestures */ }
+      }
+      stroke={id,button,x,y,distance:0,stamp:performance.now(),bonus:false};
+      last={button,stamp:stroke.stamp};
+      react(button,x,y,'tap');
+    }
+    function move(e) {
+      const s=stroke;
+      if(!s || e.pointerId!==s.id)return;
+      if(!s.button.isConnected || s.button.closest('.gone')) { stroke=null;return; }
+      const {clientX:x,clientY:y}=e;
+      const delta=Math.hypot(s.x-x,s.y-y);
+      if(delta<2)return;
+      s.x=x; s.y=y; s.distance+=delta;
+      const now=performance.now();
+      if(s.distance>=68 && !s.bonus) {
+        s.bonus=true;
+        react(s.button,x,y,'rub');
+      } else if(now-s.stamp>=90) {
+        react(s.button,x,y,'move');
+      } else return;
+      s.stamp=now;
+    }
+    function end(e) {
+      if(stroke && stroke.id===e.pointerId){
+        last={button:stroke.button,stamp:performance.now()};
+        stroke=null;
+      }
+    }
+    const passive={passive:true};
+    if(window.PointerEvent) {
+      book.addEventListener('pointerdown',start,passive);
+      book.addEventListener('pointermove',move,passive);
+      for(const type of ['pointerup','pointercancel','lostpointercapture'])book.addEventListener(type,end,passive);
+    } else {
+      for(const [type,action] of Object.entries({touchstart:start,touchmove:move,touchend:end,touchcancel:end})) {
+        book.addEventListener(type,e=>{
+          const t=e.changedTouches[0];
+          if(t && e.touches.length<2)action({target:t.target,pointerId:t.identifier,clientX:t.clientX,clientY:t.clientY});
+        },passive);
+      }
+    }
+    book.addEventListener('click',e=>{
+      const button=e.target.closest('.pet');
+      if(!button)return;
+      // Do not count the click generated by a pointer a second time. Keep keyboard activation.
+      if(e.detail && last?.button===button && performance.now()-last.stamp<800)return;
+      const r=button.getBoundingClientRect();
+      react(button,e.detail?e.clientX:r.left+r.width/2,e.detail?e.clientY:r.top+r.height/2,'tap');
+    });
+  }
+  const lines={
+    cover:'Chiu… é segredo!',
+    janela:'Ai, que bom…',vigia:'Continuo de serviço!',contar:'Assim é batota…',
+    cozinha:'Apanhei-te!',manga:'Agora atira a bola!',familia:'Bem no meio!',
+    segredo:'Estou a ouvir, pai!',espanto:'E eu, mamá?!',proposta:'Ainda estou a pensar…',
+    acordo:'Pata dada é pata dada!',pata:'Agora dá cá a pata!',carta:'Cuidado com a baba!',
+    roupao:'Aí mesmo, mamá…'
+  };
+  function say(area,words) {
+    const host=area.closest('.shot') || area;
+    let note=host.querySelector('.pet-words');
+    if(!note){
+      note=document.createElement('span');
+      note.className='pet-words';
+      note.setAttribute('role','status');
+      note.innerHTML=heart+'<b></b>';
+      host.append(note);
+    }
+    note.querySelector('b').textContent=words;
+    clearTimeout(note.timer);
+    note.timer=setTimeout(()=>note.remove(),2100);
+  }
   function install(book,front,spark,motion) {
     const art=front.querySelector('.keyart');
     // Keep picture/source semantics intact and place controls above the picture.
@@ -115,7 +209,7 @@ const palco = (() => {
     wrap.insertAdjacentHTML('beforeend',lights('vertical')+lights('capa')+
       '<span class="eyes-portrait">'+lids(37.6,47.41,59.86,51.61,5.75,18)+'</span>'+
       '<span class="eyes-wide">'+lids(57.7,37.1,72.9,44.9,3.8,18)+'</span>'+pet(null));
-    let lastStroke=0,lastPrint=0;
+    let lastPrint=0;
     function trace(e){
       if(motion.matches || e.target.closest('#controls,.delivery,.print'))return;
       const now=performance.now();
@@ -130,39 +224,81 @@ const palco = (() => {
       document.getElementById('stage').append(mark);
       setTimeout(()=>mark.remove(),830);
     }
-    function caress(button,x,y,hearts) {
+    function caress(button,x,y,kind) {
       const area=button.parentElement;
-      if(area.querySelector('.sleeping')) area.classList.add('awoken');
+      const scene=area.closest('.page');
+      const pic=scene.dataset.scene || 'cover';
+      if(area.querySelector('.sleeping'))area.classList.add('awoken');
       area.classList.add('loved');
-      const spa=area.closest('[data-scene="roupao"]');
-      if (spa && getComputedStyle(spa.querySelector('.actions')).visibility!=='hidden') {
-        const reply=spa.querySelector('.reply');
-        const original=reply.dataset.original ||= reply.textContent;
-        if (reply.textContent===original) reply.textContent='Aí mesmo, mamá…';
-        clearTimeout(area.massage);
-        area.massage=setTimeout(()=>{reply.textContent=original;},3200);
-      }
       clearTimeout(area.calm);
-      area.calm=setTimeout(()=>area.classList.remove('loved'),920);
-      if(!motion.matches)spark(x,y,hearts,'heart');
-    }
-    function stroke(event) {
-      if(!event.buttons || motion.matches)return;
-      const pet=event.target.closest('.pet');
-      if(pet && performance.now()-lastStroke>119){
-        lastStroke=performance.now();
-        caress(pet,event.clientX,event.clientY,2);
+      area.calm=setTimeout(()=>area.classList.remove('loved'),1050);
+      if(!motion.matches)spark(x,y,kind==='move'?2:7,'heart');
+      if(kind==='move')return;
+      if(kind==='tap')area.strokes=(area.strokes||0)+1;
+      const more=area.strokes%3;
+      let text=kind==='rub'?'Atrás da orelha, mamá…':
+        more===1?lines[pic]:more===2?'Só mais uma…':'Agora dou-te eu um beijinho!';
+      if(pic==='proposta' && area.strokes===1 && kind==='tap' && scene.querySelectorAll('.offer svg').length===3)
+        text='Fechado, mamá!';
+      if(pic==='roupao') {
+        text=kind==='rub'?'Cinco estrelas, mamá!':more===1?'Aí mesmo, mamá…':more===2?'Mais para a esquerda…':'Eu sabia que também ia ao spa!';
+        const reply=scene.querySelector('.reply');
+        if(getComputedStyle(scene.querySelector('.actions')).visibility!=='hidden') {
+          const original=reply.dataset.original ||= reply.textContent;
+          reply.textContent=text;
+          clearTimeout(area.massage);
+          area.massage=setTimeout(()=>{reply.textContent=original;},3200);
+          area.closest('.shot').querySelector('.pet-words')?.remove();
+          return;
+        }
       }
+      say(area,text);
     }
-    book.addEventListener('pointerdown',e=>{trace(e);stroke(e);},{passive:true});
-    book.addEventListener('pointermove',stroke,{passive:true});
+    function kisses(button){
+      const area=button.parentElement;
+      const box=area.getBoundingClientRect();
+      const fromMum=button.classList.contains('mama');
+      say(area,'Ei! Também quero um beijinho!');
+      if(motion.matches || !area.animate)return;
+      const from=fromMum?[.34,.52]:[.7,.44],to=fromMum?[.7,.44]:[.34,.52];
+      const kiss=document.createElement('span');
+      kiss.className='flying-kiss';
+      kiss.innerHTML=heart;
+      area.append(kiss);
+      const frame=([x,y],size)=>({transform:'translate('+x*box.width+'px,'+y*box.height+'px) translate(-50%,-50%) scale('+size+')'});
+      kiss.animate([frame(from,.32),frame([.5,.23],1),frame(to,.8),frame([.55,.39],.95),frame([.51,.67],.55)],
+        {duration:1230,easing:'ease-in-out'}).onfinish=()=>{
+          kiss.remove();
+          if(!area.isConnected || area.closest('.gone'))return;
+          spark(box.left+box.width*.51,box.top+box.height*.67,10,'heart');
+        };
+    }
+    petGestures(book,caress);
+    book.addEventListener('pointerdown',trace,{passive:true});
     book.addEventListener('click',e=>{
-      const button=e.target.closest('.pet,.squeaky');
-      if(!button) return;
-      const rect=button.getBoundingClientRect();
-      const x=e.detail?e.clientX:rect.left+rect.width/2,y=e.detail?e.clientY:rect.top+rect.height/2;
-      if(button.classList.contains('squeaky'))spark(x,y,6,'star');
-      else caress(button,x,y,7);
+      const button=e.target.closest('.window-heart,.magnet,.groceries,.kiss,.squeaky');
+      if(!button)return;
+      const area=button.parentElement;
+      const r=button.getBoundingClientRect();
+      const x=r.left+r.width/2,y=r.top+r.height/2;
+      if(button.matches('.kiss'))return kisses(button);
+      if(button.matches('.magnet,.groceries')) {
+        const note=area.querySelector('.groceries'),magnet=area.querySelector('.magnet');
+        note.hidden=!note.hidden;
+        magnet.setAttribute('aria-expanded',String(!note.hidden));
+        if(!e.detail)(note.hidden?magnet:note).focus({preventScroll:true});
+        if(!note.hidden)spark(x,y,5,'heart');
+      }else if(button.matches('.window-heart')) {
+        button.classList.remove('drawn');
+        void button.offsetWidth;
+        button.classList.add('drawn');
+        clearTimeout(button.wipe);
+        button.wipe=setTimeout(()=>button.classList.remove('drawn'),4400);
+        spark(x,y,6,'star');
+      }else{
+        say(area,'Essa é minha! Atira outra vez!');
+        spark(x,y,7,'star');
+      }
     });
   }
   return {artwork,lights,install,portrait};

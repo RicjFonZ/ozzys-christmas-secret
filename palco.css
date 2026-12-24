@@ -16,16 +16,19 @@
 .bulbs i:first-child{width:7%;box-shadow:none;background:radial-gradient(#fffbd2c9,#ffba3575 38%,transparent 69%)}
 .bulbs-vertical,.eyes-portrait{display:none}
 @keyframes bauble{0%,100%{opacity:.08;scale:.63}42%{opacity:.92;scale:1.55}68%{opacity:.35;scale:1}}
-.pet,.squeaky,.high-five{position:absolute;z-index:2;border-radius:50%;cursor:pointer;touch-action:pan-y}
+.pet,.squeaky,.high-five{position:absolute;z-index:2;border-radius:50%;cursor:pointer}
+.pet,.caress{touch-action:none;touch-action:pinch-zoom;-webkit-touch-callout:none}
+.pet{border-radius:26%}
+.cover .title-group,.cover .invitation p{pointer-events:none}
 .pet>*{pointer-events:none}
 .pet:active,.squeaky:active{transform:none}
 .pet:focus-visible,.squeaky:focus-visible{outline:2px dashed #ffdb82}
-.keyart .pet{width:37%;height:63%;left:50%;top:6%}
+.keyart .pet{width:46%;height:75%;left:44%;top:4%}
 .squeaky{width:20%;height:20%;bottom:2%;left:52%}
 @media(max-aspect-ratio:1/1){
   .bulbs-capa,.eyes-wide{display:none}
   .bulbs-vertical,.eyes-portrait{display:block}
-  .keyart .pet{width:57%;height:33%;left:27%;top:30%}
+  .keyart .pet{width:77%;height:41%;left:13%;top:27%}
 }
 .trail{position:absolute;display:block;z-index:11;color:#ffe1a0;pointer-events:none;width:22px;height:22px;filter:drop-shadow(0 1px 5px #70230699);animation:printFade .77s ease-out both}
 .trail svg{width:100%;height:100%}
@@ -68,9 +71,48 @@
 [data-scene="janela"] .painting.awoken .chair .sleeping{animation:none;opacity:0}
 .loved .chair .left-look,.loved .chair .right-look{opacity:0!important}
 .loved .chair .awake{opacity:1!important}
-.caress{position:absolute;top:188%;left:40%;width:max-content;transform:translateX(-50%) rotate(-4deg);font:700 clamp(1.13rem,5.25cqw,1.84rem)/1.2 var(--hand);text-shadow:0 1px 3px #1e0f05,0 1px 8px #100b04,0 1px 15px #100b04;color:var(--ivory);animation:appear .55s 2.4s both}
-.caress svg{width:.9em;color:#ffae91;vertical-align:-.09em}
-.loved .caress{visibility:hidden}
+.pet .caress,.pet-words{position:absolute;left:50%;top:79%;width:max-content;display:flex;gap:.32em;align-items:center;justify-content:center;transform:translate(-50%,-50%) rotate(-4deg);font:700 clamp(1.16rem,5.45cqw,2rem)/1.2 var(--hand);text-shadow:0 1px 3px #1e0f05,0 1px 8px #100b04,0 1px 15px #100b04;color:var(--ivory)}
+.pet .caress{pointer-events:auto;top:101%;left:38%;min-height:44px;padding:0 8px;animation:appear .55s 2.4s both}
+.caress svg,.pet-words svg{color:#ffb5a1;filter:drop-shadow(0 1px 3px #5f2015)}
+.shot:has(.pet-words) .caress,.loved .caress{opacity:0!important}
+.pet-words{max-width:94%;text-align:center;z-index:4;pointer-events:none;animation:coo .32s ease-out both}
+.pet-words:before{content:'';position:absolute;inset:-.52em -1em;z-index:-1;background:radial-gradient(ellipse,#151310e6,transparent 71%)}
+.pet-words b{font-weight:700}
+.keyart .pet-words{left:66%;top:71%;font-size:clamp(1.38rem,3.8vh,2.4rem)}
+[data-scene="familia"] .pet-words,[data-scene="manga"] .pet-words{top:17%}
+[data-scene="acordo"] .pet-words{left:41%;max-width:78%}
+@keyframes coo{from{opacity:0;translate:0 7px;scale:.95}to{opacity:1;translate:0 0;scale:1}}
+@media(max-aspect-ratio:1/1){
+  .keyart .pet-words{top:65%;left:50%;font-size:clamp(1.12rem,5.4vw,1.7rem)}
+}
+/* A heart on the frosted glass, a shopping list and a kiss interrupted by two ears. */
+.window-heart,.magnet,.kiss,.groceries{position:absolute;z-index:1;min-width:44px;min-height:44px}
+.window-heart{left:8.8%;top:33%;width:21%;height:27%;transform:rotate(-5deg);border-radius:35%}
+.window-heart:before,.magnet:before,.squeaky:before{content:'';position:absolute;left:45%;top:43%;width:14px;aspect-ratio:1;background:#fff3c8;clip-path:polygon(50% 0,62% 38%,100% 50%,62% 62%,50% 100%,38% 62%,0 50%,38% 38%);animation:glow 4.2s 1.2s infinite both}
+.window-heart:after{content:'';position:absolute;inset:-15%;background:radial-gradient(ellipse,#c1eaffb5,transparent 70%);opacity:0;transition:opacity .8s;z-index:-1}
+.window-heart.drawn:before{visibility:hidden}
+.window-heart.drawn:after{opacity:.9}
+.window-heart svg{position:absolute;inset:0;width:100%;height:100%;color:#fffff6;opacity:0;transition:opacity .32s;filter:drop-shadow(0 1px 3px #12354bbb)}
+.window-heart svg:first-child{stroke:currentColor;fill:none;stroke-width:4;stroke-linecap:round;stroke-dasharray:1;stroke-dashoffset:1}
+.window-heart svg:last-child{width:32%;height:auto;inset:36% auto auto 34%;rotate:13deg}
+.window-heart.drawn svg{opacity:.93}
+.window-heart.drawn svg:first-child{stroke-dashoffset:0;transition:stroke-dashoffset .94s ease-out}
+.window-heart.drawn svg:last-child{transition-delay:.83s}
+.magnet{right:0;top:20%;width:13%;height:18%;border-radius:50%}
+.magnet:before{left:57%;top:36%;animation-delay:2.2s}
+.groceries{right:6%;top:19%;z-index:4;transform-origin:70% 5%;width:39%;background:repeating-linear-gradient(transparent 0 1.24em,#6b987e35 1.24em calc(1.24em + 1px)),#fff4d8;color:#483126;font:700 5.1cqw/1.26 var(--hand);padding:4% 2.4% 2%;box-shadow:0 5px 16px #240e0b70;rotate:5deg;animation:swing .54s both;text-align:left}
+.groceries:before{content:'';position:absolute;top:-10%;left:55%;width:22%;height:22%;background:#c32726;clip-path:polygon(50% 100%,3% 39%,2% 20%,14% 6%,33% 5%,51% 23%,68% 5%,86% 6%,98% 20%,97% 39%)}
+.groceries>*{display:block}
+.groceries s{color:#625644}
+.groceries b,.groceries i{color:#a12723}
+.groceries i{text-align:right;line-height:1.04}
+.groceries .dismiss{text-align:center;font:700 clamp(.73rem,3.2cqw,1rem)/1.6 Nunito,sans-serif}
+@keyframes swing{0%{opacity:0;transform:rotate(-17deg) scale(.5)}60%{transform:rotate(6deg) scale(1.06)}to{opacity:1;transform:none}}
+.kiss{width:34%;height:41%;border-radius:46%}
+.kiss.mama{left:15%;top:17%}
+.kiss.pai{left:49%;top:8%}
+.flying-kiss{position:absolute;top:0;left:0;z-index:3;pointer-events:none;color:#fd6660;filter:drop-shadow(0 1px 4px #521116);font-size:10cqw}
+.flying-kiss svg{display:block}
 /* Let each thought stay on the page. Returning to the scene shows the whole count. */
 .dialogue .second{display:block;line-height:1.55;text-wrap:balance}
 .dialogue .second b{font:700 1.38em/1.26 var(--hand);color:var(--gold);margin-right:.12em}
@@ -127,7 +169,32 @@
 .hunt.on-air .tv-screen{opacity:1}
 .hunt.on-air [data-at="television"] .glint{visibility:hidden}
 .lamp-light{width:37%;height:46%;top:19%;left:16%;background:radial-gradient(ellipse at 45% 28%,#fffde8 1%,#ffe47a99 10%,#ffb11a38 37%,transparent 70%);mix-blend-mode:screen}
-.game[data-game-done] .hotspot:not(.found){visibility:hidden}
+.game[data-game-done] .glint{visibility:hidden}
+.tv-screen{overflow:hidden}
+.hunt[data-channel="nap"] .tv-screen{background-image:url(art/poltrona-0.webp);background-position:45% 21%}
+.tv-screen svg{display:none}
+.hunt[data-channel="weather"] .tv-screen{background:radial-gradient(ellipse at 30% 0,#e6a658,#653353 44%,#132442)}
+.hunt[data-channel="weather"] .tv-screen svg{display:block;width:19%;height:auto;position:absolute;left:8%;top:20%;transform:rotate(-15deg)}
+.tv-screen svg:nth-child(2){left:25%;top:60%}
+.tv-screen svg:nth-child(3){left:46%;top:12%}
+.tv-screen svg:nth-child(4){left:60%;top:50%}
+.tv-screen svg:nth-child(5){left:79%;top:26%}
+.notes{pointer-events:none;position:absolute;left:8%;top:17%;width:26%;font-size:clamp(20px,7cqw,38px);filter:drop-shadow(0 1px 3px #502300)}
+.notes i{position:absolute;opacity:0;color:#ffeeb6}
+.notes i:nth-child(2){left:36%;animation-delay:.21s}
+.notes i:nth-child(3){left:77%;animation-delay:.44s}
+@media(prefers-reduced-motion:no-preference){
+  .hunt.on-air[data-channel="weather"] .tv-screen svg{animation:forecast 1.8s linear infinite}
+  .hunt.on-air .tv-screen svg:nth-child(2){animation-delay:-.65s}
+  .hunt.on-air .tv-screen svg:nth-child(3){animation-delay:-1.55s}
+  .hunt.on-air .tv-screen svg:nth-child(4){animation-delay:-.16s}
+  .hunt.on-air .tv-screen svg:nth-child(5){animation-delay:-.93s}
+  .hunt.wishing .bulbs{animation:wish 1.6s ease-out}
+  .hunt.singing .notes i{animation-name:tune;animation-duration:1.55s;animation-fill-mode:both}
+}
+@keyframes forecast{from{top:-30%;transform:rotate(-65deg)}to{top:110%;transform:rotate(85deg)}}
+@keyframes wish{0%,100%{filter:none}35%,59%{filter:brightness(3) drop-shadow(0 0 7px #ffbb33)}}
+@keyframes tune{0%{transform:translateY(.14em) rotate(-17deg);opacity:0}25%,63%{opacity:1}to{transform:translateY(-2.2em) rotate(24deg);opacity:0}}
 .game #options{min-height:54px;display:grid;place-items:center}
 .game .game-note{width:100%}
 .game .react{min-height:4.15em}
@@ -216,7 +283,7 @@
 [data-scene="roupao"] .friend{display:block;max-width:21em;margin:.32em auto 0;animation:comeIn .52s 3.86s both}
 [data-scene="roupao"] .dialogue .reply{animation-delay:5.32s}
 [data-scene="roupao"] .dialogue .actions{animation:rollIn .51s 5.88s both}
-[data-scene="roupao"] .pet:after{content:'';position:absolute;inset:18% 0 auto auto;width:22%;aspect-ratio:1;border:1.5px solid #ffe4a0;box-shadow:0 0 14px #ffb53cbb;border-radius:50%;animation:touchPaw 1.85s 7.3s 2 both;pointer-events:none}
+[data-scene="roupao"] .pet:after{content:'';position:absolute;inset:18% 17% auto auto;width:15%;aspect-ratio:1;border:1.5px solid #ffe4a0;box-shadow:0 0 14px #ffb53cbb;border-radius:50%;animation:touchPaw 1.85s 7.3s 2 both;pointer-events:none}
 [data-scene="roupao"] .loved .pet:after{display:none}
 @media(max-aspect-ratio:1/1) and (max-height:740px){
   [data-scene="roupao"] .actions{margin:14px 0 0;gap:3px}

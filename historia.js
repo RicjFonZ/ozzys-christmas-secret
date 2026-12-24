@@ -137,15 +137,64 @@ function unlockMusic(event) {
 }
 document.addEventListener('touchend', unlockMusic, {capture:true, passive:true});
 document.addEventListener('click', unlockMusic, true);
-progress.innerHTML = '<i></i>'.repeat(7);
+const chapters = find('#chapters');
+const parts = [
+  ['De orelhas no ar','Já experimentaste tocar no vidro da janela?'],
+  ['Sempre atrás de ti','Há um íman em forma de coração no frigorífico…'],
+  ['Ao ouvido do Ozzy','Três festinhas valem um beijinho.'],
+  ['O negócio do ano','Experimenta coçar-me atrás da orelha.'],
+  ['A caça aos nugetes','O comando do pai também muda de canal.'],
+  ['Correio especial','Na carta até pus o meu selo.'],
+  ['O nosso Natal','As fotografias também têm costas…']
+].map(([label,tip],i)=>({label,tip,index:story.findIndex(scene=>scene.step===i+1)}));
+const visited = new Set();
+const gameStep=story[gameIndex].step;
+progress.innerHTML = ('<i aria-hidden="true">'+svg('paw')+'</i>').repeat(parts.length)+'<span aria-hidden="true"></span>';
 function updateControls() {
   const step = story[current].step;
+  if(step)visited.add(step);
+  else visited.clear();
   prev.hidden = progress.hidden = !step;
-  progress.setAttribute('aria-valuenow', String(step));
-  progress.setAttribute('aria-valuetext', 'Parte ' + step + ' de 7');
-  [...progress.children].forEach((el,i) => el.classList.toggle('lit', i < step));
+  progress.setAttribute('aria-label','Ver capítulos. Parte '+step+' de '+parts.length);
+  [...progress.querySelectorAll('i')].forEach((el,i) => {
+    el.classList.toggle('lit',i+1 < step);
+    el.classList.toggle('here',i+1 === step);
+  });
 }
-
+function openChapters() {
+  if(!current || playingCut || page.classList.contains('opening') || chapters.open)return;
+  const step=story[current].step;
+  const list=find('ol',chapters);
+  list.innerHTML=parts.map(({label,index},i)=>{
+    const seen=visited.has(i+1) && (i+1<=gameStep || found.size===3 || voucher.testOnly);
+    if(!seen)return '<li class="unread"><span>'+svg('paw')+'</span>Por descobrir</li>';
+    const scene=story[index];
+    const thumb=scene.pic==='jogo'?'sala':scene.art||scene.pic;
+    return '<li><button type="button" data-part="'+(i+1)+'"'+(step===i+1?' aria-current="step"':'')+'>'+
+      '<img alt="" src="'+imageSource(thumb)+'"><span>'+label+'</span>'+
+      (step===i+1?svg('paw'):'<i aria-hidden="true"></i>')+'</button></li>';
+  }).join('');
+  find('.whisper',chapters).textContent=parts[step-1].tip;
+  chapters.showModal();
+  list.scrollTop=0;
+  find('[aria-current]',chapters)?.scrollIntoView({block:'nearest'});
+}
+progress.onclick=openChapters;
+chapters.addEventListener('click',event=>{
+  const button=event.target.closest('button');
+  if(!button){
+    if(event.target===chapters){
+      const r=chapters.getBoundingClientRect();
+      if(event.clientX<r.left || event.clientX>r.right || event.clientY<r.top || event.clientY>r.bottom)chapters.close();
+    }
+    return;
+  }
+  chapters.close();
+  const part=Number(button.dataset.part);
+  if(!visited.has(part))return;
+  const index=parts[part-1].index;
+  if(index!==current)change(index);
+});
 function details(pic) {
   if (pic === 'janela' || pic === 'vigia' || pic === 'contar') {
     let flakes = '';
@@ -154,7 +203,7 @@ function details(pic) {
   }
   if (pic === 'espanto') return '<svg class="gasp-lines" viewBox="0 0 75 78" aria-hidden="true"><path d="M17 72Q7 49 14 35Q20 44 17 72M27 67Q32 24 48 10Q54 26 27 67M38 69Q51 46 69 47Q64 57 38 69"/></svg>';
   if (pic === 'spa' || pic === 'roupao') return '<div class="steam" aria-hidden="true"><i></i><i></i><i></i></div>';
-  if (pic === 'carta') return '<i class="highlight"></i>';
+  if (pic === 'carta') return '<button class="wax-seal" type="button" aria-label="Abrir pelo selo da carta" data-go="next"><i class="highlight"></i></button>';
   return '';
 }
 function sceneHTML(s) {
@@ -163,7 +212,7 @@ function sceneHTML(s) {
   const end = s.pic === 'roupao';
   const palm = s.pic === 'pata';
   return '<section class="page scene' + (palm ? ' palm' : '') + '" data-scene="' + s.pic + '" aria-labelledby="heading" style="--art:url(' + imageSource(s.art || s.pic) + ')">' +
-    backdrop + '<div class="frame"><div class="shot"' + (s.pic==='carta' ? ' data-go="next"' : '') + '>' +
+    backdrop + '<div class="frame"><div class="shot">' +
     palco.artwork(s,details(s.pic)) + '</div></div>' +
     '<div class="dialogue"><div class="role">' + decor + soundMark + (s.who || 'Ozzy') + decor + '</div>' +
     (s.offer ? '<div class="offer" aria-hidden="true">'+svg('biscuit').repeat(s.offer)+'</div>' : '') +
@@ -271,6 +320,7 @@ function navigate(go) {
 }
 prev.onclick = () => navigate('prev');
 book.addEventListener('click', event => {
+  if (event.target.closest('.pet') || event.target.closest('.gone')) return;
   const el = event.target.closest('[data-go]');
   if (el) return navigate(el.dataset.go);
   if (current === gameIndex) {
@@ -293,12 +343,48 @@ book.addEventListener('click', event => {
   }
 });
 document.addEventListener('keydown', e => {
-  if (e.altKey || e.ctrlKey || e.metaKey || e.repeat) return;
+  if (chapters.open || e.altKey || e.ctrlKey || e.metaKey || e.repeat) return;
+  if (e.key==='Escape') {
+    const list=find('.groceries:not([hidden])',page);
+    if(list)list.click();
+    return;
+  }
   if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') soundtrack.play();
   if (e.key === 'ArrowLeft') navigate('prev');
   if (e.key === 'ArrowRight' && current < story.length-1) navigate('next');
 });
 palco.install(book,front,spark,motion);
+
+// Leave the screen edges to the browser. A stroke on Ozzy is never a page turn.
+function pageTurns(root,turn) {
+  let drag=null;
+  root.addEventListener('pointerdown',e=>{
+    drag=null;
+    if(e.isPrimary===false || e.button!==0 || e.clientX<24 || e.clientX>innerWidth-24)return;
+    const scene=e.target.closest('.scene');
+    if(!scene || e.target.closest('button,a,.delivery,.print,.gone') ||
+       ['pata','roupao'].includes(scene.dataset.scene))return;
+    drag={scene,id:e.pointerId,x:e.clientX,y:e.clientY};
+  },{passive:true});
+  root.addEventListener('pointercancel',()=>{drag=null;},{passive:true});
+  root.addEventListener('pointerup',e=>{
+    const d=drag;
+    drag=null;
+    if(!d || d.id!==e.pointerId || !d.scene.isConnected || d.scene.inert)return;
+    const dx=e.clientX-d.x,dy=e.clientY-d.y;
+    if(Math.abs(dx)<Math.max(58,Math.min(innerWidth*.16,110)) || Math.abs(dx)<Math.abs(dy)*1.8)return;
+    turn(dx<0?'next':'prev');
+  },{passive:true});
+}
+pageTurns(book,go=>{
+  if(busy || playingCut || chapters.open)return;
+  soundtrack.interact();
+  const old=page;
+  navigate(go);
+  if(old!==page && !motion.matches)find('.dialogue',page)?.animate?.([
+    {translate:(go==='next'?22:-22)+'px 0'},{translate:'0 0'}
+  ],{duration:380,easing:'ease-out'});
+});
 art('poltrona-0');
 art('poltrona-1');
 if (document.readyState === 'complete') warmUp();
@@ -309,17 +395,36 @@ const spots = [
   ['plant','Planta no aparador',93.8,31,12.4,15,'Há duas coisas verdes no aparador. Uma delas não tem luzes…'],
   ['slippers','Chinelos vermelhos',23.5,79.7,21,14,'Lembras-te do que ouvi quando foste à cozinha?'],
   ['cushion','Almofada do Pai Natal',88.4,53,22.9,20.3,'Hoje há um senhor de barbas no sofá. E não é o pai.'],
-  ['controller','Comando da consola',52,59,15,12,'É o comando do pai. Se ligares a consola, nunca mais saímos daqui.'],
+  ['controller','Comando do pai',52,59,15,12,''],
   ['ball','Bola de ténis',65.7,80.8,13,12,'Atira! Atira! Espera… primeiro os nugetes.'],
   ['gift','Presente vermelho',38.9,46.6,12.8,11.7,'Esse tem laço. Os meus presentes costumam ter cheiro a frango.'],
-  ['pine','Árvore de Natal',83.1,27.7,11.5,17,'A árvore pica! Já experimentaste a planta ao lado?'],
+  ['pine','Árvore de Natal',82.5,27.7,11.5,19,'Pedi um desejo à estrela. Não posso dizer qual é…'],
   ['television','Televisão',14.6,41.8,20.3,24.5,'Olha, mamá! Está a dar o meu filme preferido. Nós os três!'],
-  ['records','Discos e guitarras',16.5,14.4,31,17,'São os discos do pai. Se mexermos aí, ele dá por isso.'],
+  ['records','Discos e guitarras',16.5,14.4,31,17,'Nos discos do pai, ele faz a guitarra e eu faço os coros. Auuuu!'],
   ['pictures','Quadros na parede',50.6,20,20.5,18.3,'Esta senhora viu tudo. Mas não diz uma palavra.'],
   ['lamp','Candeeiro',34.1,27.7,10,11.5,'Luz já temos. Falta o meu lanche!'],
   ['sofa','Almofadas do canto',64.3,39.7,16.3,12.6,'Aqui é bom para uma sesta. Espreita a almofada vermelha.']
 ].map(([id,label,x,y,w,h,comment],i) => ({id,label,x,y,w,h,comment,treasure:i<3}));
 const hiding = spots.filter(s => s.treasure);
+const channels=[
+  ['family','Olha, mamá! Está a dar o meu filme preferido. Nós os três!'],
+  ['weather','A meteorologia prevê chuva de nugetes. Finalmente, boas notícias!'],
+  ['nap','Um documentário sobre animais selvagens. Olha, sou eu a dormir!']
+];
+function tune(room,button) {
+  const tv=find('[data-at="television"]',room);
+  if(button===tv && room.classList.contains('on-air')){
+    room.classList.remove('on-air');
+    tv.setAttribute('aria-pressed','false');
+    return 'Pronto, acabou o filme. Agora, onde é que eu ia?';
+  }
+  const i=button===tv ? 0 : (channels.findIndex(([id])=>id===room.dataset.channel)+1 || 1)%channels.length;
+  const [id,message]=channels[i];
+  room.classList.add('on-air');
+  room.dataset.channel=id;
+  tv.setAttribute('aria-pressed','true');
+  return message;
+}
 function gameHTML() {
   const targets = spots.map((s,i) =>
     '<button type="button" class="hotspot" ' + (s.id==='television'?'aria-pressed="false" ':'') + 'data-at="' + s.id + '" aria-label="' + s.label +
@@ -329,7 +434,8 @@ function gameHTML() {
     '<div class="game-header"><h2 id="heading" tabindex="-1">A caça aos nugetes</h2>' +
     '<div class="tally" role="img">' + ('<div class="slot">' + svg('biscuit') + '</div>').repeat(3) + '</div></div>' +
     '<div class="hunt" role="group" aria-label="Explorar a sala"><img src="art/sala.webp" alt="A nossa sala de Natal, com o sofá, a televisão e a mesa de centro.">' +
-    '<i class="tv-screen" aria-hidden="true"></i><i class="lamp-light" aria-hidden="true"></i>' + palco.lights('sala') + targets + '</div>' +
+    '<i class="tv-screen" aria-hidden="true">'+svg('biscuit').repeat(5)+'</i><i class="lamp-light" aria-hidden="true"></i>' +
+    '<span class="notes" aria-hidden="true"><i>♪</i><i>♫</i><i>♪</i></span>'+palco.lights('sala') + targets + '</div>' +
     '<div class="game-note"><div class="react"><img class="mood" alt="" src="art/pose-0.webp"><p id="response" role="status" aria-live="polite"></p></div><div id="options">' +
     action('Dá-me uma pista','tip','hint','simple') + '</div></div></section>';
 }
@@ -387,7 +493,6 @@ function updateRoom() {
   if (size && !motion.matches) mood.animate?.([{transform:'scale(.85)'},{transform:'scale(1.12)'},{transform:'scale(1)'}],{duration:420});
   if (size === 3) {
     page.dataset.gameDone = 'true';
-    find('.hunt',page).inert = true;
     find('#options',page).innerHTML = action('Fica entre nós, Ozzy!', 'paw');
   }
 }
@@ -409,7 +514,7 @@ function middle(element) {
   return {x:rect.x + rect.width/2,y:rect.y + rect.height/2};
 }
 function trySpot(el) {
-  if (found.size === 3 || busy || el.disabled) return;
+  if (busy || el.disabled) return;
   const spot = spots.find(s => s.id === el.dataset.at);
   if (!spot || found.has(spot.id)) return;
   removeHint();
@@ -417,16 +522,23 @@ function trySpot(el) {
   if (!spot.treasure) {
     const room = find('.hunt',page);
     let message = spot.comment;
-    if (spot.id === 'television') {
-      const on = room.classList.toggle('on-air');
-      el.setAttribute('aria-pressed',String(on));
-      if (!on) message = 'Pronto, acabou o filme. Agora, onde é que eu ia?';
+    if (spot.id === 'television' || spot.id === 'controller') {
+      message=tune(room,el);
+    } else if(spot.id==='records' || spot.id==='pine') {
+      if(spot.id==='pine' && room.dataset.wish)message='Pronto, digo. Pedi um quarto nugete.';
+      if(spot.id==='pine')room.dataset.wish='true';
+      if(!motion.matches){
+        const anim=spot.id==='pine'?'wishing':'singing';
+        room.classList.remove(anim);
+        void room.offsetWidth;
+        room.classList.add(anim);
+      }
     } else if (spot.id === 'lamp' && !motion.matches) {
       find('.lamp-light',room).animate?.([{opacity:0},{opacity:1,offset:.24},{opacity:0}],{duration:1250});
     }
     feedback(message);
     if (spot.id === 'ball') soundtrack.cue('bola');
-    else if (spot.id !== 'television' && spot.id !== 'lamp') soundtrack.effect('no');
+    else if (!['television','controller','lamp','records','pine'].includes(spot.id)) soundtrack.effect('no');
     if (spot.id === 'ball') bounce(at);
     else spark(at.x,at.y,4,'star');
     return;

@@ -14,12 +14,12 @@
   <link rel="preload" href="art/capa.webp" as="image" media="(min-aspect-ratio: 1/1)">
   <link rel="preload" href="fonts/Fraunces_700Bold.woff" as="font" type="font/woff" crossorigin>
   <link rel="preload" href="fonts/Fraunces_700Bold_Italic.woff" as="font" type="font/woff" crossorigin>
-  <link rel="stylesheet" href="historia.css?v=11">
-  <link rel="stylesheet" href="palco.css?v=11">
+  <link rel="stylesheet" href="historia.css?v=12">
+  <link rel="stylesheet" href="palco.css?v=12">
   <script defer src="som.js?v=11"></script>
   <script defer src="entrega.js?v=8"></script>
-  <script defer src="palco.js?v=11"></script>
-  <script defer src="historia.js?v=11"></script>
+  <script defer src="palco.js?v=12"></script>
+  <script defer src="historia.js?v=12"></script>
 </head>
 <body>
   <svg class="defs" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
@@ -77,10 +77,20 @@
     </div>
     <canvas id="dust" aria-hidden="true"></canvas>
     <nav id="controls" aria-label="Controlos da história">
-      <button type="button" class="glass back" id="prev" hidden aria-label="Voltar à cena anterior">Voltar</button>
-      <div id="progress" hidden role="progressbar" aria-label="Progresso da história" aria-valuemin="0" aria-valuemax="7"></div>
+      <button type="button" class="glass back" id="prev" hidden aria-label="Voltar à cena anterior"><svg aria-hidden="true" viewBox="0 0 20 24"><path d="m13 5-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>Voltar</button>
+      <button id="progress" type="button" aria-label="Ver capítulos" title="Ver capítulos" hidden aria-haspopup="dialog" aria-controls="chapters"></button>
       <button type="button" class="glass speaker" id="audio" aria-label="Iniciar a música" aria-pressed="true"><svg aria-hidden="true"><use href="#ready"/></svg></button>
     </nav>
+    <dialog id="chapters" aria-labelledby="chapters-title">
+      <header>
+        <h2 id="chapters-title">As pegadas do Ozzy</h2>
+        <button type="button" autofocus aria-label="Fechar capítulos">
+          <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M6 6l12 12M6 18 18 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+        </button>
+      </header>
+      <ol></ol>
+      <p class="whisper"></p>
+    </dialog>
     <div id="fx" aria-hidden="true"></div>
   </main>
   <noscript>Ativa o JavaScript para ouvires o segredo do Ozzy.</noscript>
